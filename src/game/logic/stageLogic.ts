@@ -1,20 +1,84 @@
-import { STAGES, WAVES_PER_STAGE } from "../data/stages";
+import { STAGES } from "../data/stages";
 import type { FrogCharacter, ResolvedFrogStats } from "../types/frog";
-import type { StageBonusType, StageDefinition } from "../types/stage";
+import type {
+  StageBonusType,
+  StageDefinition,
+  StageTheme,
+  StageType,
+} from "../types/stage";
+
+export interface StageProgress {
+  stage: StageDefinition;
+  stageIndex: number;
+  cycleIndex: number;
+  stageStartWave: number;
+  stageEndWave: number;
+  waveInStage: number;
+}
+
+function getMonsterCount(stage: StageDefinition): number {
+  return Math.max(1, Math.floor(stage.monsterCount));
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+export const MONSTERS_PER_STAGE_CYCLE = STAGES.reduce(
+  (total, stage) => total + getMonsterCount(stage),
+  0,
+);
+
+export function getStageProgressForWave(wave: number): StageProgress {
+  const safeWave = Math.max(1, Math.floor(wave));
+  const zeroBasedWave = safeWave - 1;
+  const cycleIndex = Math.floor(zeroBasedWave / MONSTERS_PER_STAGE_CYCLE);
+  const waveInCycle = zeroBasedWave % MONSTERS_PER_STAGE_CYCLE;
+
+  let stageStartOffset = 0;
+
+  for (let stageIndex = 0; stageIndex < STAGES.length; stageIndex += 1) {
+    const stage = STAGES[stageIndex];
+    const monsterCount = getMonsterCount(stage);
+    const stageEndOffset = stageStartOffset + monsterCount;
+
+    if (waveInCycle < stageEndOffset) {
+      return {
+        stage,
+        stageIndex,
+        cycleIndex,
+        stageStartWave: cycleIndex * MONSTERS_PER_STAGE_CYCLE + stageStartOffset + 1,
+        stageEndWave: cycleIndex * MONSTERS_PER_STAGE_CYCLE + stageEndOffset,
+        waveInStage: waveInCycle - stageStartOffset + 1,
+      };
+    }
+
+    stageStartOffset = stageEndOffset;
+  }
+
+  const fallbackStage = STAGES[STAGES.length - 1];
+
+  return {
+    stage: fallbackStage,
+    stageIndex: STAGES.length - 1,
+    cycleIndex,
+    stageStartWave: safeWave,
+    stageEndWave: safeWave,
+    waveInStage: 1,
+  };
+}
 
 export function getStageForWave(wave: number): StageDefinition {
-  const safeWave = Math.max(1, Math.floor(wave));
-  const stageIndex = Math.floor((safeWave - 1) / WAVES_PER_STAGE) % STAGES.length;
-  return STAGES[stageIndex];
+  return getStageProgressForWave(wave).stage;
 }
 
 export function getStageRunIndex(wave: number): number {
-  const safeWave = Math.max(1, Math.floor(wave));
-  return Math.floor((safeWave - 1) / WAVES_PER_STAGE);
+  const progress = getStageProgressForWave(wave);
+  return progress.cycleIndex * STAGES.length + progress.stageIndex;
 }
 
 export function getStageStartWave(wave: number): number {
-  return getStageRunIndex(wave) * WAVES_PER_STAGE + 1;
+  return getStageProgressForWave(wave).stageStartWave;
 }
 
 export function getStageMemoryKey(wave: number): string {
@@ -38,26 +102,66 @@ export function applyStageBonusToStats(
     return stats;
   }
 
-  if (stage.bonusType === "hp") {
-    return { ...stats, maxHp: Math.round(stats.maxHp * stage.bonusValue) };
-  }
-
-  if (stage.bonusType === "attack") {
+  if (stage.bonusType === "attack_up") {
     return { ...stats, attack: Math.round(stats.attack * stage.bonusValue) };
   }
 
-  return { ...stats, defense: Math.round(stats.defense * stage.bonusValue) };
+  if (stage.bonusType === "skill_area_up") {
+    return {
+      ...stats,
+      skillDamageMultiplier: stats.skillDamageMultiplier * stage.bonusValue,
+    };
+  }
+
+  if (stage.bonusType === "damage_reduce") {
+    return {
+      ...stats,
+      damageReduction: clamp(stats.damageReduction + stage.bonusValue, 0, 0.75),
+    };
+  }
+
+  return stats;
+}
+
+function formatMultiplier(value: number): string {
+  return value.toFixed(2).replace(/\.?0+$/, "");
 }
 
 export function getStageBonusLabel(
   bonusType: StageBonusType,
   bonusValue: number,
 ): string {
-  const typeLabel: Record<StageBonusType, string> = {
-    hp: "HP",
-    attack: "ATK",
-    defense: "DEF",
+  if (bonusType === "damage_reduce") {
+    return `받는 피해 -${Math.round(bonusValue * 100)}%`;
+  }
+
+  const typeLabel: Record<Exclude<StageBonusType, "damage_reduce">, string> = {
+    attack_up: "공격력",
+    skill_area_up: "스킬 피해",
+    exp_up: "경험치",
+    gold_up: "골드",
   };
 
-  return `${typeLabel[bonusType]} x${bonusValue}`;
+  return `${typeLabel[bonusType]} x${formatMultiplier(bonusValue)}`;
+}
+
+export function getStageThemeLabel(theme: StageTheme): string {
+  const labels: Record<StageTheme, string> = {
+    rain_forest: "비의 숲",
+    burning_cave: "불타는 동굴",
+    vine_swamp: "덩굴 늪",
+  };
+
+  return labels[theme];
+}
+
+export function getStageTypeLabel(type: StageType): string {
+  const labels: Record<StageType, string> = {
+    normal: "일반",
+    swarm: "무리",
+    boss: "보스",
+    survival: "생존",
+  };
+
+  return labels[type];
 }

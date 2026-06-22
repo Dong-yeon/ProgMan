@@ -14,16 +14,14 @@ export function DefeatOverlay({
   defeatState,
   onRetry,
 }: DefeatOverlayProps) {
-  const currentMemory = frog.lotusHeart.evolutionMemory[frog.evolutionId] ?? 0;
-
   return (
     <div className="defeat-overlay" role="dialog" aria-modal="true" aria-labelledby="defeat-title">
       <div className="defeat-panel">
         <span className="lotus-kicker">연꽃심</span>
-        <h2 id="defeat-title">연꽃심이 빛납니다</h2>
+        <h2 id="defeat-title">연꽃심이 다시 뛰기 시작합니다</h2>
         <p>
-          개굴이는 쓰러졌지만 몸속 연꽃심이 진화와 전투의 기억을 붙잡고 있습니다.
-          다시 일어나 같은 스테이지에 도전할 수 있습니다.
+          개굴이는 쓰러졌지만 연꽃심이 진화와 전투의 기억을 붙잡았습니다.
+          같은 스테이지의 시작 지점에서 다시 도전할 수 있습니다.
         </p>
 
         <dl className="lotus-defeat-stats">
@@ -41,15 +39,15 @@ export function DefeatOverlay({
           </div>
           <div>
             <dt>{evolution.name} 기억</dt>
-            <dd>{currentMemory.toFixed(2)}</dd>
+            <dd>Lv.{defeatState.memoryLevel} / {defeatState.memoryExp}</dd>
           </div>
         </dl>
 
         <div className="lotus-memory-note">
           {defeatState.memoryGranted ? (
-            <span>이번 스테이지 패배 기억 +{defeatState.memoryGain.toFixed(2)}</span>
+            <span>{evolution.name} 패배 기억 +{defeatState.memoryGain}</span>
           ) : (
-            <span>이 스테이지의 패배 기억 보상은 이미 기록되었습니다.</span>
+            <span>이 스테이지와 진화 조합의 패배 기억은 이미 기록했습니다.</span>
           )}
         </div>
 

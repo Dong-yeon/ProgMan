@@ -1,3 +1,4 @@
+import { decideFrogBattleAction } from "../ai/frogDecisionEngine";
 import { createMonsterForWave } from "../data/monsters";
 import { SKILLS, type SkillDefinition } from "../data/skills";
 import type { BattleActor } from "../types/actor";
@@ -12,9 +13,16 @@ import type { FrogCharacter } from "../types/frog";
 import { calculateBasicAttackDamage } from "./damageFormula";
 import { addExperienceToFrog } from "./growthFormula";
 import { getHopRenderOffsetY } from "./jumpMotion";
-import { recordLotusHeartDefeat } from "./lotusHeartLogic";
+import {
+  recordLotusHeartDefeat,
+  recordStageClearMemory,
+} from "./lotusHeartLogic";
 import { getActorDistance, moveActorTowardTarget } from "./movementLogic";
-import { getStageMemoryKey, getStageStartWave } from "./stageLogic";
+import {
+  getStageForWave,
+  getStageProgressForWave,
+  getStageStartWave,
+} from "./stageLogic";
 
 const HIT_DELAY_MS = 180;
 const MONSTER_SPAWN_DELAY_MS = 650;
@@ -39,7 +47,8 @@ function pushEvent(
 }
 
 export function createMonsterActor(wave: number): BattleActor {
-  const monster = createMonsterForWave(wave);
+  const stage = getStageForWave(wave);
+  const monster = createMonsterForWave(wave, stage);
 
   return {
     id: `monster-${wave}`,
@@ -53,6 +62,8 @@ export function createMonsterActor(wave: number): BattleActor {
     maxHp: monster.hp,
     attack: monster.attack,
     defense: monster.defense,
+    skillDamageMultiplier: 1,
+    damageReduction: 0,
     moveSpeed: monster.moveSpeed,
     attackRange: Math.max(92, monster.attackRange),
     state: "idle",
@@ -69,34 +80,20 @@ function getActorGuardReduction(battleState: BattleState, actorId: string): numb
   return battleState.guards[actorId]?.damageReduction ?? 0;
 }
 
-function getBestReadyHeroSkill(
-  hero: BattleActor,
-  cooldownRemainingMs: number,
-): SkillDefinition | null {
-  if (cooldownRemainingMs > 0) {
-    return null;
-  }
-
-  return hero.skillIds
-    .map((skillId) => SKILLS[skillId])
-    .filter((skill): skill is SkillDefinition => Boolean(skill))
-    .filter((skill) => skill.id !== "hop_slam")
-    .filter((skill) => skill.targetTeam === "enemy")
-    .sort((a, b) => b.priority - a.priority)[0] ?? null;
-}
-
 function createPendingHit(
   context: EventContext,
   attacker: BattleActor,
   target: BattleActor,
   skill: SkillDefinition | null,
 ): BattlePendingHit {
+  const skillDamageMultiplier = skill ? Math.max(0, attacker.skillDamageMultiplier) : 1;
+
   return {
     id: `hit-${context.nextEventId}`,
     attackerId: attacker.id,
     targetId: target.id,
     remainingMs: skill?.hitDelayMs ?? HIT_DELAY_MS,
-    damageMultiplier: skill?.damageMultiplier ?? BASIC_ATTACK_MULTIPLIER,
+    damageMultiplier: (skill?.damageMultiplier ?? BASIC_ATTACK_MULTIPLIER) * skillDamageMultiplier,
     skillId: skill?.id ?? null,
     effectType: skill?.effectType ?? "basic_attack",
   };
@@ -104,6 +101,14 @@ function createPendingHit(
 
 function getOpposingTarget(actor: BattleActor, actors: BattleActor[]): BattleActor | undefined {
   return actors.find((target) => target.team !== actor.team && target.state !== "dead");
+}
+
+function combineDamageReductions(actorReduction: number, guardReduction: number): number {
+  const safeActorReduction = Math.min(0.75, Math.max(0, actorReduction));
+  const safeGuardReduction = Math.min(0.75, Math.max(0, guardReduction));
+  const combined = 1 - (1 - safeActorReduction) * (1 - safeGuardReduction);
+
+  return Math.min(0.85, combined);
 }
 
 export function advanceBattle(
@@ -172,7 +177,10 @@ export function advanceBattle(
       continue;
     }
 
-    const damageReduction = guards[target.id]?.damageReduction ?? 0;
+    const damageReduction = combineDamageReductions(
+      target.damageReduction,
+      guards[target.id]?.damageReduction ?? 0,
+    );
     const damage = calculateBasicAttackDamage(
       attacker,
       target,
@@ -240,7 +248,9 @@ export function advanceBattle(
       pushEvent(context, { type: "death", actorId: updatedTarget.id });
 
       if (updatedTarget.team === "enemy") {
-        const monsterDef = createMonsterForWave(wave);
+        const stageProgress = getStageProgressForWave(wave);
+        const currentStage = stageProgress.stage;
+        const monsterDef = createMonsterForWave(wave, currentStage);
         const expResult = addExperienceToFrog(nextFrog, monsterDef.expReward);
         nextFrog = expResult.frog;
 
@@ -258,20 +268,57 @@ export function advanceBattle(
           });
         }
 
+        if (wave === stageProgress.stageEndWave) {
+          const lotusResult = recordStageClearMemory(nextFrog, currentStage);
+          nextFrog = lotusResult.frog;
+
+          pushEvent(context, {
+            type: "stage_clear",
+            actorId: nextFrog.id,
+            stageId: currentStage.id,
+            stageNumber: currentStage.stageNumber,
+            stageName: currentStage.name,
+            isFirstClear: lotusResult.isFirstClear,
+          });
+          pushEvent(context, {
+            type: "lotus_memory",
+            actorId: nextFrog.id,
+            evolutionId: lotusResult.evolutionId,
+            amount: lotusResult.memoryGain,
+            memoryExp: lotusResult.memoryExp,
+            memoryLevel: lotusResult.memoryLevel,
+            source: "stage_clear",
+          });
+        }
+
         spawnDelayMs = MONSTER_SPAWN_DELAY_MS;
       } else if (updatedTarget.team === "ally") {
-        const stageMemoryKey = getStageMemoryKey(wave);
+        const currentStage = getStageForWave(wave);
         const retryWave = getStageStartWave(wave);
-        const lotusResult = recordLotusHeartDefeat(nextFrog, stageMemoryKey);
+        const lotusResult = recordLotusHeartDefeat(nextFrog, currentStage);
 
         nextFrog = lotusResult.frog;
+        if (lotusResult.memoryGranted) {
+          pushEvent(context, {
+            type: "lotus_memory",
+            actorId: nextFrog.id,
+            evolutionId: lotusResult.evolutionId,
+            amount: lotusResult.memoryGain,
+            memoryExp: lotusResult.memoryExp,
+            memoryLevel: lotusResult.memoryLevel,
+            source: "defeat",
+          });
+        }
         defeatState = {
           actorId: updatedTarget.id,
           wave,
           retryWave,
-          stageMemoryKey,
+          stageId: currentStage.id,
+          evolutionId: lotusResult.evolutionId,
           memoryGranted: lotusResult.memoryGranted,
           memoryGain: lotusResult.memoryGain,
+          memoryExp: lotusResult.memoryExp,
+          memoryLevel: lotusResult.memoryLevel,
         };
         pendingHits = pendingHits.filter(
           (pendingHit) =>
@@ -288,68 +335,127 @@ export function advanceBattle(
   }
 
   const hero = actors.find((actor) => actor.team === "ally" && actor.role === "hero");
-  const monster = actors.find((actor) => actor.team === "enemy" && actor.state !== "dead");
+  const activeEnemies = actors.filter(
+    (actor) => actor.team === "enemy" && actor.state !== "dead",
+  );
+  const monster = activeEnemies[0];
 
   if (hero && hero.state !== "dead" && monster && !defeatState) {
     const heroIndex = actors.findIndex((actor) => actor.id === hero.id);
-    const distance = getActorDistance(hero, monster);
     const hasPendingHeroHit = pendingHits.some((hit) => hit.attackerId === hero.id);
     const pendingHeroHit = pendingHits.find((hit) => hit.attackerId === hero.id);
-    const heroCooldown = cooldowns[hero.id] ?? {
-      attackRemainingMs: 0,
-      skillRemainingMs: 0,
-    };
 
-    if (distance > hero.attackRange) {
-      actors[heroIndex] = {
-        ...moveActorTowardTarget(hero, monster, deltaMs, elapsedMs),
-        targetId: monster.id,
+    if (!hasPendingHeroHit) {
+      const currentStage = getStageForWave(wave);
+      const action = decideFrogBattleAction({
+        battleState: {
+          ...battleState,
+          actors,
+          cooldowns,
+          guards,
+          pendingHits,
+          events: context.events,
+          elapsedMs,
+          wave,
+          nextEventId: context.nextEventId,
+          spawnDelayMs,
+          defeatState,
+        },
+        frog: nextFrog,
+        hero,
+        stage: currentStage,
+      });
+      const target = action.targetId
+        ? actors.find(
+            (actor) => actor.id === action.targetId && actor.state !== "dead",
+          )
+        : undefined;
+      const heroCooldown = cooldowns[hero.id] ?? {
+        attackRemainingMs: 0,
+        skillRemainingMs: 0,
       };
-    } else if (!hasPendingHeroHit) {
-      const skill = getBestReadyHeroSkill(hero, heroCooldown.skillRemainingMs);
-      const canBasicAttack = heroCooldown.attackRemainingMs <= 0;
 
-      if (!skill && !canBasicAttack) {
+      if (action.type === "move" && target) {
         actors[heroIndex] = {
-          ...hero,
-          state: "idle",
-          direction: monster.x >= hero.x ? "right" : "left",
-          targetId: monster.id,
-          renderOffsetY: getHopRenderOffsetY(elapsedMs, "idle"),
+          ...moveActorTowardTarget(hero, target, deltaMs, elapsedMs),
+          targetId: target.id,
         };
-      } else {
-        const pendingHit = createPendingHit(context, hero, monster, skill);
-        const nextState = skill ? "skill" : "attack";
+      } else if (action.type === "use_skill" && target) {
+        const skill = SKILLS[action.skillId];
+
+        if (skill) {
+          const pendingHit = createPendingHit(context, hero, target, skill);
+
+          pendingHits = [...pendingHits, pendingHit];
+          cooldowns = {
+            ...cooldowns,
+            [hero.id]: {
+              attackRemainingMs: heroCooldown.attackRemainingMs,
+              skillRemainingMs: skill.cooldownMs,
+            },
+          };
+          actors[heroIndex] = {
+            ...hero,
+            state: "skill",
+            direction: target.x >= hero.x ? "right" : "left",
+            targetId: target.id,
+            renderOffsetY: getHopRenderOffsetY(elapsedMs, "skill"),
+          };
+          pushEvent(context, {
+            type: "ai_decision",
+            actorId: hero.id,
+            evolutionId: nextFrog.evolutionId,
+            action: action.type,
+            skillId: skill.id,
+            targetId: target.id,
+            reason: action.reason,
+          });
+          pushEvent(context, { type: "state", actorId: hero.id, state: "skill" });
+        }
+      } else if (action.type === "basic_attack" && target) {
+        const pendingHit = createPendingHit(context, hero, target, null);
 
         pendingHits = [...pendingHits, pendingHit];
         cooldowns = {
           ...cooldowns,
           [hero.id]: {
-            attackRemainingMs: skill ? heroCooldown.attackRemainingMs : hero.attackCooldownMs,
-            skillRemainingMs: skill ? skill.cooldownMs : heroCooldown.skillRemainingMs,
+            attackRemainingMs: hero.attackCooldownMs,
+            skillRemainingMs: heroCooldown.skillRemainingMs,
           },
         };
         actors[heroIndex] = {
           ...hero,
-          state: nextState,
-          direction: monster.x >= hero.x ? "right" : "left",
-          targetId: monster.id,
-          renderOffsetY: getHopRenderOffsetY(elapsedMs, nextState),
+          state: "attack",
+          direction: target.x >= hero.x ? "right" : "left",
+          targetId: target.id,
+          renderOffsetY: getHopRenderOffsetY(elapsedMs, "attack"),
         };
-        pushEvent(context, { type: "state", actorId: hero.id, state: nextState });
+        pushEvent(context, { type: "state", actorId: hero.id, state: "attack" });
+      } else {
+        const idleTarget = target ?? monster;
+
+        actors[heroIndex] = {
+          ...hero,
+          state: "idle",
+          direction: idleTarget.x >= hero.x ? "right" : "left",
+          targetId: idleTarget.id,
+          renderOffsetY: getHopRenderOffsetY(elapsedMs, "idle"),
+        };
       }
     } else {
+      const pendingTarget =
+        actors.find(
+          (actor) =>
+            actor.id === pendingHeroHit?.targetId && actor.state !== "dead",
+        ) ?? monster;
       const pendingState = pendingHeroHit?.skillId ? "skill" : "attack";
 
       actors[heroIndex] = {
         ...hero,
-        state: hasPendingHeroHit ? pendingState : "idle",
-        direction: monster.x >= hero.x ? "right" : "left",
-        targetId: monster.id,
-        renderOffsetY: getHopRenderOffsetY(
-          elapsedMs,
-          hasPendingHeroHit ? pendingState : "idle",
-        ),
+        state: pendingState,
+        direction: pendingTarget.x >= hero.x ? "right" : "left",
+        targetId: pendingTarget.id,
+        renderOffsetY: getHopRenderOffsetY(elapsedMs, pendingState),
       };
     }
   }

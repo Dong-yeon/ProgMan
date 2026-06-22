@@ -14,8 +14,6 @@ export function FrogStatusPanel({
   evolution,
   skills,
 }: FrogStatusPanelProps) {
-  const currentEvolutionMemory = frog.lotusHeart.evolutionMemory[frog.evolutionId] ?? 0;
-
   return (
     <section className="panel frog-status-panel">
       <div className="panel-heading">
@@ -41,24 +39,15 @@ export function FrogStatusPanel({
           <dt>진화</dt>
           <dd>{frog.evolutionId}</dd>
         </div>
-      </dl>
-
-      <div className="lotus-heart-summary">
         <div>
-          <strong>연꽃심</strong>
-          <span>진화와 전투의 기억을 품은 생명핵</span>
+          <dt>기억 Lv.</dt>
+          <dd>{stats.memoryLevel}</dd>
         </div>
-        <dl>
-          <div>
-            <dt>부활</dt>
-            <dd>{frog.lotusHeart.reviveCount}</dd>
-          </div>
-          <div>
-            <dt>현재 기억</dt>
-            <dd>{currentEvolutionMemory.toFixed(2)}</dd>
-          </div>
-        </dl>
-      </div>
+        <div>
+          <dt>기억 보너스</dt>
+          <dd>+{Math.round((stats.memoryBonusMultiplier - 1) * 100)}%</dd>
+        </div>
+      </dl>
 
       <div className="skill-list">
         {stats.skillIds.map((skillId) => {

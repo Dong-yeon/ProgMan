@@ -24,6 +24,8 @@ export function createFrogBattleActor(
     maxHp: stats.maxHp,
     attack: stats.attack,
     defense: stats.defense,
+    skillDamageMultiplier: stats.skillDamageMultiplier,
+    damageReduction: stats.damageReduction,
     moveSpeed: 110,
     attackRange: 82,
     state: "idle",

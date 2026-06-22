@@ -1,5 +1,6 @@
 import type { BattleActor } from "./actor";
 import type { BattleEvent } from "./events";
+import type { FrogEvolutionId } from "./frog";
 
 export interface BattlePendingHit {
   id: string;
@@ -25,9 +26,12 @@ export interface BattleDefeatState {
   actorId: string;
   wave: number;
   retryWave: number;
-  stageMemoryKey: string;
+  stageId: string;
+  evolutionId: FrogEvolutionId;
   memoryGranted: boolean;
   memoryGain: number;
+  memoryExp: number;
+  memoryLevel: number;
 }
 
 export interface BattleState {

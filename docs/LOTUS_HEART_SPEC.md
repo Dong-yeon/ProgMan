@@ -1,46 +1,79 @@
 # Lotus Heart Spec
 
-## 한 줄 정의
+## v4 Direction
 
-연꽃심은 개굴이의 몸속에 있는 ProgMan 고유 생명핵이며, 쓰러진 뒤 다시 일어나는 힘과 진화 기억을 저장하는 장치다.
+The lotus heart stores battle and evolution memory. Defeat is no longer the primary progression path: stage clear gives the best memory reward, while defeat only gives a small one-time fallback reward for a stage/evolution pair.
 
-## MVP 목표
+The v4 loop must preserve the v3 stage recommendation system. Recommended evolution bonuses make a stage easier, and recommended clears also grant extra lotus memory, but non-recommended clears remain valid.
 
-- 전투에서 HP가 0이 된 개굴이는 `dead` 상태가 되고 전투는 `defeatState`로 멈춘다.
-- 패배 화면은 연꽃심이 남아 있어 같은 스테이지에 재도전할 수 있다는 메시지를 보여준다.
-- 재도전 시 개굴이는 full HP로 회복되고 같은 스테이지의 첫 Wave부터 다시 시작한다.
-- 패배 시 현재 `evolutionId`의 `evolutionMemory`가 아주 소량 증가한다.
-- 같은 스테이지 반복 패배로 기억을 무한히 얻지 못하도록 스테이지 실행 키별 1회만 보상한다.
+## Data
 
-## 데이터 구조
+`FrogCharacter.lotusHeart` contains:
 
-`FrogCharacter.lotusHeart`는 다음 값을 가진다.
+- `reviveCount`: total retries through the lotus heart.
+- `memoryExp`: memory experience by `FrogEvolutionId`.
+- `memoryLevel`: derived memory level by `FrogEvolutionId`.
+- `defeatMemoryClaimed`: one-time defeat memory keys, using `stageId:evolutionId`.
+- `clearMemoryClaimed`: stage IDs that have received first-clear memory.
 
-- `reviveCount`: 연꽃심으로 재도전한 누적 횟수
-- `evolutionMemory`: 진화별 기억 수치
-- `defeatMemoryStageKeys`: 패배 기억 보상을 이미 받은 스테이지 실행 키 목록
+Old save data is normalized from the previous `evolutionMemory` and `defeatMemoryStageKeys` fields. The save version is not changed in v4.
 
-## 전투 흐름
+## Memory Level
 
-1. 몬스터 공격 또는 pending hit 처리로 개굴이 HP가 0이 된다.
-2. 개굴이 Actor는 `dead` 상태가 된다.
-3. 전투 엔진은 `BattleState.defeatState`를 생성한다.
-4. 현재 진화의 패배 기억 보상 가능 여부를 확인한다.
-5. 보상 가능하면 `evolutionMemory[currentEvolutionId] += 0.05`를 적용한다.
-6. React UI는 `defeatState`를 보고 연꽃심 패배 화면을 표시한다.
-7. 사용자가 재도전을 누르면 `reviveCount`가 증가하고 같은 스테이지 첫 Wave에서 전투를 재구성한다.
+Memory level is calculated from memory experience:
 
-## MVP 제외 범위
+- `memoryLevel = min(5, floor(memoryExp / 10))`
+- `memoryBonusMultiplier = min(1.15, 1 + memoryLevel * 0.03)`
 
-- 심장 파괴나 영구 사망
-- 부활 재화 소모
-- 기억 수치에 따른 실제 진화/퇴화/재진화 효과
-- 복잡한 패배 페널티
-- 스테이지 클리어 조건으로서의 연꽃심 판정
+The active memory bonus is based on the current `evolutionId`. It applies to max HP, attack, and defense before stage recommendation bonuses are applied.
 
-## 향후 확장 후보
+## Memory Rewards
 
-- 진화 기억 수치가 일정 이상이면 이전 진화로 되돌아가거나 다른 진화로 재진화하는 선택지 제공
-- 진화별 기억이 스킬 강화 또는 패시브 능력에 영향을 주는 구조
-- 연꽃심 UI를 별도 성장 탭으로 분리
-- 스테이지 클리어, 보스전, 장기 방치 보상과 기억 시스템 연결
+Stage clear grants memory to the current evolution:
+
+- First clear of a stage: `+10`
+- Repeat clear: `+4`
+- Recommended evolution clear: `+3`
+- Boss stage clear: `+2`
+
+Defeat grants memory to the current evolution:
+
+- Defeat memory: `+1`
+- The reward can be claimed only once for the same `stageId:evolutionId` pair.
+
+Devolution grants memory to the current evolved form:
+
+- Requires `evolutionId !== base_frog`
+- Requires level 15 or higher
+- Grants current evolution memory `+3`
+- Sets `evolutionId` to `base_frog`
+- Sets level to `10` and exp to `0`
+- Resets active skills to base frog skills
+- Keeps accumulated base stats; v4 is not a stat-reset prestige system.
+
+## Battle Flow
+
+1. When an enemy dies, the battle engine grants normal monster EXP.
+2. If the killed monster is the last wave of the current stage, the battle engine records stage clear memory.
+3. Stage clear emits `stage_clear` and `lotus_memory` battle events.
+4. If the hero dies, the battle engine records defeat memory if the current `stageId:evolutionId` has not already claimed it.
+5. Defeat creates `defeatState`; retry through the lotus heart starts from the current stage start wave.
+6. React UI displays memory results from battle events and defeat state, but does not calculate combat rewards.
+
+## UI
+
+The battle screen shows:
+
+- Per-evolution memory level and memory EXP.
+- Current active memory bonus.
+- Recent lotus memory log entries, such as `비개굴이 연꽃심 기억 +13`.
+- Defeat memory gain or already-claimed messaging.
+- Devolution action when the current evolved frog is level 15 or higher.
+
+## Out Of Scope
+
+- Lotus heart durability.
+- Permanent death.
+- Revival failure.
+- Offline lotus memory rewards.
+- Shop, equipment, or currency systems.

@@ -10,8 +10,10 @@ export type EvolutionMemory = Record<FrogEvolutionId, number>;
 
 export interface LotusHeart {
   reviveCount: number;
-  evolutionMemory: EvolutionMemory;
-  defeatMemoryStageKeys: string[];
+  memoryExp: EvolutionMemory;
+  memoryLevel: EvolutionMemory;
+  defeatMemoryClaimed: string[];
+  clearMemoryClaimed: string[];
 }
 
 export interface FrogCharacter {
@@ -44,5 +46,9 @@ export interface ResolvedFrogStats {
   maxHp: number;
   attack: number;
   defense: number;
+  memoryLevel: number;
+  memoryBonusMultiplier: number;
+  skillDamageMultiplier: number;
+  damageReduction: number;
   skillIds: string[];
 }

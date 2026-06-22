@@ -1,4 +1,5 @@
 import type { ActorState } from "./actor";
+import type { FrogEvolutionId } from "./frog";
 
 export type BattleEventType =
   | "damage"
@@ -9,6 +10,9 @@ export type BattleEventType =
   | "level_up"
   | "exp"
   | "evolve"
+  | "stage_clear"
+  | "lotus_memory"
+  | "ai_decision"
   | "state";
 
 export interface BattleEventBase {
@@ -69,6 +73,35 @@ export interface BattleEvolveEvent extends BattleEventBase {
   evolutionId: string;
 }
 
+export interface BattleStageClearEvent extends BattleEventBase {
+  type: "stage_clear";
+  actorId: string;
+  stageId: string;
+  stageNumber: number;
+  stageName: string;
+  isFirstClear: boolean;
+}
+
+export interface BattleLotusMemoryEvent extends BattleEventBase {
+  type: "lotus_memory";
+  actorId: string;
+  evolutionId: FrogEvolutionId;
+  amount: number;
+  memoryExp: number;
+  memoryLevel: number;
+  source: "stage_clear" | "defeat" | "devolution";
+}
+
+export interface BattleAiDecisionEvent extends BattleEventBase {
+  type: "ai_decision";
+  actorId: string;
+  evolutionId: FrogEvolutionId;
+  action: "move" | "basic_attack" | "use_skill" | "idle";
+  skillId: string | null;
+  targetId: string | null;
+  reason: string;
+}
+
 export interface BattleStateEvent extends BattleEventBase {
   type: "state";
   actorId: string;
@@ -84,6 +117,9 @@ export type BattleEvent =
   | BattleLevelUpEvent
   | BattleExpEvent
   | BattleEvolveEvent
+  | BattleStageClearEvent
+  | BattleLotusMemoryEvent
+  | BattleAiDecisionEvent
   | BattleStateEvent;
 
 export type BattleEventPayload =
@@ -95,4 +131,7 @@ export type BattleEventPayload =
   | Omit<BattleLevelUpEvent, "id" | "timestampMs">
   | Omit<BattleExpEvent, "id" | "timestampMs">
   | Omit<BattleEvolveEvent, "id" | "timestampMs">
+  | Omit<BattleStageClearEvent, "id" | "timestampMs">
+  | Omit<BattleLotusMemoryEvent, "id" | "timestampMs">
+  | Omit<BattleAiDecisionEvent, "id" | "timestampMs">
   | Omit<BattleStateEvent, "id" | "timestampMs">;

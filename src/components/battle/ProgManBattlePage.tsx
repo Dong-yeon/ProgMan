@@ -8,7 +8,11 @@ import {
   resolveFrogStats,
 } from "../../game/logic/frogEvolutionLogic";
 import { getExpToNextLevel } from "../../game/logic/growthFormula";
-import { reviveWithLotusHeart } from "../../game/logic/lotusHeartLogic";
+import {
+  canFrogDevolve,
+  devolveFrog,
+  reviveWithLotusHeart,
+} from "../../game/logic/lotusHeartLogic";
 import { getStageForWave, isStageBonusActive } from "../../game/logic/stageLogic";
 import {
   createBattleStateForWave,
@@ -22,14 +26,21 @@ import {
   saveProgManGame,
 } from "../../game/state/saveStore";
 import type { BattleState } from "../../game/types/battle";
-import type { BattleDamageEvent, BattleHealEvent } from "../../game/types/events";
+import type {
+  BattleAiDecisionEvent,
+  BattleDamageEvent,
+  BattleHealEvent,
+  BattleLotusMemoryEvent,
+} from "../../game/types/events";
 import type { FrogCharacter, FrogEvolutionId } from "../../game/types/frog";
 import type { GameMode } from "../../game/types/game";
 import type { OfflineRewardSummary } from "../../game/types/save";
 import { FrogEvolutionPanel } from "../frog/FrogEvolutionPanel";
 import { FrogStatusPanel } from "../frog/FrogStatusPanel";
+import { LotusHeartPanel } from "../frog/LotusHeartPanel";
 import { BattleField } from "./BattleField";
 import { BattleHud } from "./BattleHud";
+import { BattleLogPanel, type BattleLogEntry } from "./BattleLogPanel";
 import { DefeatOverlay } from "./DefeatOverlay";
 import { GameControls } from "./GameControls";
 import { OfflineRewardNotice } from "./OfflineRewardNotice";
@@ -44,11 +55,14 @@ export interface DamageTextModel {
   ageMs: number;
 }
 
+const MAX_BATTLE_LOG_ENTRIES = 8;
+
 interface GameState {
   gameMode: GameMode;
   frog: FrogCharacter;
   battle: BattleState;
   damageTexts: DamageTextModel[];
+  battleLogs: BattleLogEntry[];
   offlineReward: OfflineRewardSummary | null;
 }
 
@@ -60,6 +74,7 @@ function createNewGameState(gameMode: GameMode): GameState {
     frog,
     battle: createInitialBattleState(frog),
     damageTexts: [],
+    battleLogs: [],
     offlineReward: null,
   };
 }
@@ -73,11 +88,63 @@ function createInitialGameState(): GameState {
       frog: loaded.frog,
       battle: createBattleStateForWave(loaded.frog, loaded.save.wave),
       damageTexts: [],
+      battleLogs: [],
       offlineReward: loaded.reward,
     };
   }
 
   return createNewGameState("normal");
+}
+
+function createLotusMemoryLogEntry(event: BattleLotusMemoryEvent): BattleLogEntry {
+  const evolutionName = FROG_EVOLUTIONS[event.evolutionId]?.name ?? event.evolutionId;
+  const sourceLabel: Record<BattleLotusMemoryEvent["source"], string> = {
+    stage_clear: "연꽃심 기억",
+    defeat: "패배 기억",
+    devolution: "퇴화 기억",
+  };
+
+  return {
+    id: event.id,
+    tone: "lotus",
+    text: `${evolutionName} ${sourceLabel[event.source]} +${event.amount}`,
+  };
+}
+
+function createAiDecisionLogEntry(event: BattleAiDecisionEvent): BattleLogEntry | null {
+  if (event.action !== "use_skill" || !event.skillId) {
+    return null;
+  }
+
+  const evolutionName = FROG_EVOLUTIONS[event.evolutionId]?.name ?? event.evolutionId;
+  const skillName = SKILLS[event.skillId]?.name ?? event.skillId;
+
+  return {
+    id: event.id,
+    tone: "ai",
+    text: `${evolutionName} AI: ${skillName} - ${event.reason}`,
+  };
+}
+
+function createBattleLogEntry(
+  event: BattleLotusMemoryEvent | BattleAiDecisionEvent,
+): BattleLogEntry | null {
+  if (event.type === "lotus_memory") {
+    return event.amount > 0 ? createLotusMemoryLogEntry(event) : null;
+  }
+
+  return createAiDecisionLogEntry(event);
+}
+
+function appendBattleLogs(
+  currentLogs: BattleLogEntry[],
+  nextLogs: BattleLogEntry[],
+): BattleLogEntry[] {
+  if (nextLogs.length === 0) {
+    return currentLogs;
+  }
+
+  return currentLogs.concat(nextLogs).slice(-MAX_BATTLE_LOG_ENTRIES);
 }
 
 function createDamageText(event: BattleDamageEvent | BattleHealEvent): DamageTextModel {
@@ -116,6 +183,13 @@ export function ProgManBattlePage() {
               event.type === "damage" || event.type === "heal",
           )
           .map(createDamageText);
+        const newBattleLogs = result.events
+          .filter(
+            (event): event is BattleLotusMemoryEvent | BattleAiDecisionEvent =>
+              event.type === "lotus_memory" || event.type === "ai_decision",
+          )
+          .map(createBattleLogEntry)
+          .filter((entry): entry is BattleLogEntry => Boolean(entry));
         const damageTexts = previous.damageTexts
           .map((text) => ({ ...text, ageMs: text.ageMs + deltaMs }))
           .filter((text) => text.ageMs < 900)
@@ -126,6 +200,7 @@ export function ProgManBattlePage() {
           frog: result.frog,
           battle: battleState,
           damageTexts,
+          battleLogs: appendBattleLogs(previous.battleLogs, newBattleLogs),
         };
       });
 
@@ -160,6 +235,7 @@ export function ProgManBattlePage() {
   const monsterActor = gameState.battle.actors.find((actor) => actor.team === "enemy");
   const expToNextLevel = getExpToNextLevel(gameState.frog.level);
   const showEvolution = canFrogEvolve(gameState.frog);
+  const showDevolution = canFrogDevolve(gameState.frog);
 
   const resetToMode = useCallback((gameMode: GameMode) => {
     clearProgManSave();
@@ -220,6 +296,38 @@ export function ProgManBattlePage() {
     });
   }, []);
 
+  const handleDevolve = useCallback(() => {
+    setGameState((previous) => {
+      const devolutionResult = devolveFrog(previous.frog);
+
+      if (!devolutionResult.canDevolve) {
+        return previous;
+      }
+
+      const frog = devolutionResult.frog;
+      const currentStage = getStageForWave(previous.battle.wave);
+      const battle = syncBattleStateWithFrog(previous.battle, frog, currentStage);
+      const logEntry = createLotusMemoryLogEntry({
+        id: `lotus-devolution-${previous.battle.nextEventId}-${Math.round(previous.battle.elapsedMs)}`,
+        type: "lotus_memory",
+        timestampMs: previous.battle.elapsedMs,
+        actorId: frog.id,
+        evolutionId: devolutionResult.evolutionId,
+        amount: devolutionResult.memoryGain,
+        memoryExp: devolutionResult.memoryExp,
+        memoryLevel: devolutionResult.memoryLevel,
+        source: "devolution",
+      });
+
+      return {
+        ...previous,
+        frog,
+        battle,
+        battleLogs: appendBattleLogs(previous.battleLogs, [logEntry]),
+      };
+    });
+  }, []);
+
   return (
     <main className="progman-shell">
       <section className="game-header" aria-label="ProgMan battle overview">
@@ -257,12 +365,14 @@ export function ProgManBattlePage() {
             damageTexts={gameState.damageTexts}
             frogEvolution={FROG_EVOLUTIONS[gameState.frog.evolutionId]}
           />
+          <BattleLogPanel entries={gameState.battleLogs} />
         </div>
 
         <aside className="side-column" aria-label="Frog growth panels">
           <StagePanel
             stage={currentStage}
             recommendedEvolution={recommendedEvolution}
+            currentEvolution={currentEvolution}
             isBonusActive={isCurrentStageBonusActive}
           />
           <FrogStatusPanel
@@ -271,11 +381,22 @@ export function ProgManBattlePage() {
             evolution={currentEvolution}
             skills={SKILLS}
           />
+          <LotusHeartPanel frog={gameState.frog} />
           {showEvolution ? (
             <FrogEvolutionPanel
               choices={EVOLUTION_CHOICES.map((id) => FROG_EVOLUTIONS[id])}
               onSelect={handleEvolutionSelect}
             />
+          ) : showDevolution ? (
+            <div className="evolution-locked devolution-panel">
+              <strong>퇴화 가능</strong>
+              <span>
+                현재 진화의 연꽃심 기억을 얻고 기본 개굴이 Lv.10으로 돌아갑니다.
+              </span>
+              <button className="devolution-button" type="button" onClick={handleDevolve}>
+                기본 개굴이로 퇴화
+              </button>
+            </div>
           ) : (
             <div className="evolution-locked">
               <strong>{currentEvolution.name}</strong>

@@ -18,6 +18,8 @@ export interface BattleActor {
   maxHp: number;
   attack: number;
   defense: number;
+  skillDamageMultiplier: number;
+  damageReduction: number;
   moveSpeed: number;
   attackRange: number;
   state: ActorState;

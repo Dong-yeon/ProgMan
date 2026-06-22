@@ -636,6 +636,42 @@ button {
   font-size: 16px;
 }
 
+.stage-description {
+  margin: 8px 0 0;
+}
+
+.stage-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.stage-meta-grid div,
+.stage-current-row {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(247, 251, 248, 0.72);
+}
+
+.stage-meta-grid div {
+  display: grid;
+  gap: 3px;
+  padding: 9px 10px;
+}
+
+.stage-meta-grid span,
+.stage-current-row span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.stage-meta-grid strong,
+.stage-current-row strong {
+  font-size: 14px;
+}
+
 .stage-recommendation {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -664,6 +700,43 @@ button {
   font-weight: 800;
 }
 
+.stage-current-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 11px;
+}
+
+.stage-current-row div {
+  display: grid;
+  gap: 3px;
+}
+
+.stage-current-row em {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.stage-bonus-active {
+  background: rgba(66, 181, 111, 0.16);
+  color: var(--green-dark);
+}
+
+.stage-bonus-inactive {
+  background: rgba(97, 118, 110, 0.12);
+  color: var(--muted);
+}
+
+.stage-bonus-note {
+  margin: 10px 0 0;
+}
+
 .stage-rain {
   border-left-color: var(--rain);
 }
@@ -674,6 +747,18 @@ button {
 
 .stage-wood {
   border-left-color: var(--wood);
+}
+
+.stage-theme-rain_forest {
+  border-top-color: rgba(74, 167, 216, 0.46);
+}
+
+.stage-theme-burning_cave {
+  border-top-color: rgba(230, 93, 58, 0.46);
+}
+
+.stage-theme-vine_swamp {
+  border-top-color: rgba(123, 159, 69, 0.46);
 }
 
 .stat-grid {
@@ -701,49 +786,125 @@ button {
   font-weight: 900;
 }
 
-.lotus-heart-summary {
+.lotus-heart-panel,
+.battle-log-panel {
   display: grid;
+  gap: 12px;
+}
+
+.lotus-active-bonus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  margin: 0 0 14px;
-  padding: 12px;
+  padding: 11px;
   border: 1px solid rgba(83, 132, 102, 0.25);
   border-left: 5px solid #8fbf73;
   border-radius: 8px;
   background: #f2f8f3;
 }
 
-.lotus-heart-summary > div:first-child {
+.lotus-active-bonus span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.lotus-active-bonus strong {
+  color: var(--green-dark);
+  font-size: 18px;
+}
+
+.lotus-memory-list {
+  display: grid;
+  gap: 8px;
+}
+
+.lotus-memory-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--green);
+  border-radius: 8px;
+  background: var(--surface-strong);
+}
+
+.lotus-memory-row.active {
+  background: #f2f8f3;
+  box-shadow: inset 0 0 0 1px rgba(66, 181, 111, 0.18);
+}
+
+.lotus-memory-row.secondary {
+  opacity: 0.78;
+}
+
+.lotus-memory-row div {
   display: grid;
   gap: 3px;
 }
 
-.lotus-heart-summary strong {
-  font-size: 15px;
+.lotus-memory-row strong {
+  font-size: 14px;
 }
 
-.lotus-heart-summary span,
-.lotus-heart-summary dt {
+.lotus-memory-row span,
+.lotus-memory-row em {
   color: var(--muted);
   font-size: 12px;
+  font-style: normal;
 }
 
-.lotus-heart-summary dl {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 0;
-}
-
-.lotus-heart-summary dl div {
-  padding: 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.72);
-}
-
-.lotus-heart-summary dd {
-  margin: 3px 0 0;
-  font-size: 16px;
+.lotus-memory-row em {
+  flex: 0 0 auto;
   font-weight: 900;
+}
+
+.lotus-memory-rain {
+  border-left-color: var(--rain);
+}
+
+.lotus-memory-fire {
+  border-left-color: var(--fire);
+}
+
+.lotus-memory-wood {
+  border-left-color: var(--wood);
+}
+
+.battle-log-panel p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.battle-log-list {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.battle-log-entry {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.76);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.battle-log-entry.lotus {
+  border-left: 5px solid #8fbf73;
+}
+
+.battle-log-entry.ai {
+  border-left: 5px solid #4f9fcf;
 }
 
 .skill-list {
@@ -832,6 +993,28 @@ button {
 
 .evolution-locked strong {
   font-size: 16px;
+}
+
+.devolution-panel {
+  border-left: 5px solid #8fbf73;
+}
+
+.devolution-button {
+  margin-top: 6px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--green-dark);
+  color: white;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.devolution-button:hover,
+.devolution-button:focus-visible {
+  background: #1f623d;
+  outline: none;
 }
 
 .defeat-overlay {
