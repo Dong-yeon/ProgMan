@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="32" viewBox="0 0 448 32" shape-rendering="crispEdges">
+  <defs>
+    <symbol id="monster-idle" viewBox="0 0 32 32">
+      <rect x="12" y="5" width="4" height="8" fill="#4d8f45"/>
+      <rect x="16" y="4" width="7" height="5" fill="#64ad5b"/>
+      <rect x="7" y="13" width="18" height="12" fill="#9ccf56"/>
+      <rect x="9" y="24" width="14" height="3" fill="#6b9d42"/>
+      <rect x="10" y="17" width="3" height="4" fill="#1f2d28"/>
+      <rect x="20" y="17" width="3" height="4" fill="#1f2d28"/>
+    </symbol>
+    <symbol id="monster-hop" viewBox="0 0 32 32">
+      <rect x="12" y="3" width="4" height="8" fill="#4d8f45"/>
+      <rect x="16" y="2" width="7" height="5" fill="#64ad5b"/>
+      <rect x="7" y="11" width="18" height="12" fill="#9ccf56"/>
+      <rect x="8" y="26" width="5" height="2" fill="#6b9d42"/>
+      <rect x="20" y="26" width="5" height="2" fill="#6b9d42"/>
+      <rect x="10" y="15" width="3" height="4" fill="#1f2d28"/>
+      <rect x="20" y="15" width="3" height="4" fill="#1f2d28"/>
+    </symbol>
+    <symbol id="monster-attack" viewBox="0 0 32 32">
+      <rect x="15" y="5" width="4" height="8" fill="#4d8f45"/>
+      <rect x="19" y="4" width="7" height="5" fill="#64ad5b"/>
+      <rect x="9" y="13" width="19" height="12" fill="#9ccf56"/>
+      <rect x="12" y="24" width="14" height="3" fill="#6b9d42"/>
+      <rect x="13" y="17" width="3" height="4" fill="#1f2d28"/>
+      <rect x="23" y="17" width="3" height="4" fill="#1f2d28"/>
+    </symbol>
+    <symbol id="monster-skill" viewBox="0 0 32 32">
+      <rect x="5" y="11" width="22" height="16" fill="#c9ee81"/>
+      <rect x="12" y="5" width="4" height="8" fill="#4d8f45"/>
+      <rect x="16" y="4" width="7" height="5" fill="#64ad5b"/>
+      <rect x="7" y="13" width="18" height="12" fill="#9ccf56"/>
+      <rect x="10" y="17" width="3" height="4" fill="#1f2d28"/>
+      <rect x="20" y="17" width="3" height="4" fill="#1f2d28"/>
+    </symbol>
+    <symbol id="monster-hit" viewBox="0 0 32 32">
+      <rect x="12" y="5" width="4" height="8" fill="#f56d5b"/>
+      <rect x="16" y="4" width="7" height="5" fill="#f56d5b"/>
+      <rect x="7" y="13" width="18" height="12" fill="#f56d5b"/>
+      <rect x="10" y="17" width="3" height="4" fill="#1f2d28"/>
+      <rect x="20" y="17" width="3" height="4" fill="#1f2d28"/>
+    </symbol>
+    <symbol id="monster-dead" viewBox="0 0 32 32">
+      <rect x="8" y="18" width="18" height="7" fill="#9ccf56"/>
+      <rect x="10" y="25" width="14" height="2" fill="#6b9d42"/>
+      <rect x="11" y="20" width="3" height="2" fill="#1f2d28"/>
+      <rect x="21" y="20" width="3" height="2" fill="#1f2d28"/>
+    </symbol>
+    <symbol id="monster-revive" viewBox="0 0 32 32">
+      <rect x="5" y="9" width="22" height="17" fill="#c9ee81"/>
+      <rect x="12" y="4" width="4" height="8" fill="#4d8f45"/>
+      <rect x="16" y="3" width="7" height="5" fill="#64ad5b"/>
+      <rect x="8" y="13" width="17" height="12" fill="#9ccf56"/>
+    </symbol>
+  </defs>
+  <use href="#monster-idle" x="0"/><use href="#monster-idle" x="32" y="-1"/>
+  <use href="#monster-hop" x="64"/><use href="#monster-hop" x="96" y="2"/>
+  <use href="#monster-attack" x="128"/><use href="#monster-attack" x="160" y="1"/>
+  <use href="#monster-skill" x="192"/><use href="#monster-skill" x="224" y="-1"/>
+  <use href="#monster-hit" x="256"/><use href="#monster-hit" x="288" y="1"/>
+  <use href="#monster-dead" x="320"/><use href="#monster-dead" x="352"/>
+  <use href="#monster-revive" x="384"/><use href="#monster-revive" x="416" y="-2"/>
+</svg>

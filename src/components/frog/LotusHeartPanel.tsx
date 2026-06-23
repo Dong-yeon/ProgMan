@@ -56,7 +56,7 @@ export function LotusHeartPanel({ frog }: LotusHeartPanelProps) {
   const currentBonusMultiplier = getMemoryBonusMultiplier(currentMemoryLevel);
 
   return (
-    <section className="panel lotus-heart-panel">
+    <section className="panel lotus-heart-panel" data-tutorial-key="lotus_heart_panel">
       <div className="panel-heading">
         <h2>연꽃심 기억</h2>
         <span>부활 {lotusHeart.reviveCount}</span>

@@ -1,5 +1,6 @@
 import type { ActorState } from "./actor";
 import type { FrogEvolutionId } from "./frog";
+import type { RegionId } from "./region";
 
 export type BattleEventType =
   | "damage"
@@ -11,6 +12,7 @@ export type BattleEventType =
   | "exp"
   | "evolve"
   | "stage_clear"
+  | "stage_reward"
   | "lotus_memory"
   | "ai_decision"
   | "state";
@@ -80,6 +82,23 @@ export interface BattleStageClearEvent extends BattleEventBase {
   stageNumber: number;
   stageName: string;
   isFirstClear: boolean;
+  regionId: RegionId;
+  isBossStage: boolean;
+  unlockedRegionId: RegionId | null;
+}
+
+export interface BattleStageRewardEvent extends BattleEventBase {
+  type: "stage_reward";
+  actorId: string;
+  stageId: string;
+  stageNumber: number;
+  stageName: string;
+  regionId: RegionId;
+  isBossStage: boolean;
+  isFirstClear: boolean;
+  rewardGold: number;
+  rewardExp: number;
+  rewardMultiplier: number;
 }
 
 export interface BattleLotusMemoryEvent extends BattleEventBase {
@@ -118,6 +137,7 @@ export type BattleEvent =
   | BattleExpEvent
   | BattleEvolveEvent
   | BattleStageClearEvent
+  | BattleStageRewardEvent
   | BattleLotusMemoryEvent
   | BattleAiDecisionEvent
   | BattleStateEvent;
@@ -132,6 +152,7 @@ export type BattleEventPayload =
   | Omit<BattleExpEvent, "id" | "timestampMs">
   | Omit<BattleEvolveEvent, "id" | "timestampMs">
   | Omit<BattleStageClearEvent, "id" | "timestampMs">
+  | Omit<BattleStageRewardEvent, "id" | "timestampMs">
   | Omit<BattleLotusMemoryEvent, "id" | "timestampMs">
   | Omit<BattleAiDecisionEvent, "id" | "timestampMs">
   | Omit<BattleStateEvent, "id" | "timestampMs">;

@@ -8,7 +8,7 @@ interface FrogEvolutionPanelProps {
 
 export function FrogEvolutionPanel({ choices, onSelect }: FrogEvolutionPanelProps) {
   return (
-    <section className="panel evolution-panel">
+    <section className="panel evolution-panel" data-tutorial-key="evolution_panel">
       <div className="panel-heading">
         <h2>진화 선택</h2>
         <span>Lv.10</span>

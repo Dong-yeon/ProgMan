@@ -14,6 +14,7 @@ export const LOTUS_MEMORY_MAX_MULTIPLIER = 1.15;
 export const LOTUS_FIRST_CLEAR_MEMORY_GAIN = 10;
 export const LOTUS_REPEAT_CLEAR_MEMORY_GAIN = 4;
 export const LOTUS_RECOMMENDED_CLEAR_MEMORY_GAIN = 3;
+export const LOTUS_BOSS_RECOMMENDED_CLEAR_MEMORY_GAIN = 5;
 export const LOTUS_BOSS_CLEAR_MEMORY_GAIN = 2;
 export const LOTUS_DEFEAT_MEMORY_GAIN = 1;
 export const LOTUS_DEVOLUTION_MEMORY_GAIN = 3;
@@ -210,9 +211,11 @@ export function recordStageClearMemory(
     ? LOTUS_FIRST_CLEAR_MEMORY_GAIN
     : LOTUS_REPEAT_CLEAR_MEMORY_GAIN;
   const recommendedBonus = isStageBonusActive(frog, stage)
-    ? LOTUS_RECOMMENDED_CLEAR_MEMORY_GAIN
+    ? stage.isBossStage
+      ? LOTUS_BOSS_RECOMMENDED_CLEAR_MEMORY_GAIN
+      : LOTUS_RECOMMENDED_CLEAR_MEMORY_GAIN
     : 0;
-  const bossBonus = stage.type === "boss" ? LOTUS_BOSS_CLEAR_MEMORY_GAIN : 0;
+  const bossBonus = stage.isBossStage ? LOTUS_BOSS_CLEAR_MEMORY_GAIN : 0;
   const result = addLotusMemory(
     { ...frog, lotusHeart },
     frog.evolutionId,

@@ -1,8 +1,12 @@
+import type { BossId } from "./boss";
 import type { FrogEvolutionId } from "./frog";
+import type { RegionId } from "./region";
 
 export type StageTheme = "rain_forest" | "burning_cave" | "vine_swamp";
 
 export type StageType = "normal" | "swarm" | "boss" | "survival";
+
+export type StageClearCondition = "kill_all" | "kill_boss" | "survive";
 
 export type StageBonusType =
   | "attack_up"
@@ -14,6 +18,7 @@ export type StageBonusType =
 export interface StageDefinition {
   id: string;
   stageNumber: number;
+  regionId: RegionId;
   name: string;
   description: string;
   theme: StageTheme;
@@ -21,6 +26,10 @@ export interface StageDefinition {
   recommendedEvolutionId: FrogEvolutionId;
   bonusType: StageBonusType;
   bonusValue: number;
+  monsterIds: string[];
+  isBossStage: boolean;
+  clearCondition: StageClearCondition;
+  bossId?: BossId;
   monsterCount: number;
   monsterHpMultiplier: number;
   monsterAttackMultiplier: number;

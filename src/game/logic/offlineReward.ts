@@ -1,9 +1,14 @@
 import { createMonsterForWave } from "../data/monsters";
 import { addExperienceToFrog } from "./growthFormula";
 import type { FrogCharacter } from "../types/frog";
-import type { OfflineRewardSummary } from "../types/save";
+import { MAX_OFFLINE_REWARD_MS } from "../offline/offlineRewardConfig";
 
-export const MAX_OFFLINE_REWARD_MS = 8 * 60 * 60 * 1000;
+interface LegacyOfflineRewardSummary {
+  elapsedMs: number;
+  cappedMs: number;
+  expGained: number;
+  levelsGained: number[];
+}
 
 export function calculateOfflineExpReward(wave: number, cappedMs: number): number {
   const safeWave = Math.max(1, Math.floor(wave));
@@ -18,7 +23,7 @@ export function applyOfflineReward(
   wave: number,
   savedAtMs: number,
   nowMs: number,
-): { frog: FrogCharacter; reward: OfflineRewardSummary | null } {
+): { frog: FrogCharacter; reward: LegacyOfflineRewardSummary | null } {
   const elapsedMs = Math.max(0, nowMs - savedAtMs);
   const cappedMs = Math.min(elapsedMs, MAX_OFFLINE_REWARD_MS);
   const expGained = calculateOfflineExpReward(wave, cappedMs);

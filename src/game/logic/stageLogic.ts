@@ -2,6 +2,7 @@ import { STAGES } from "../data/stages";
 import type { FrogCharacter, ResolvedFrogStats } from "../types/frog";
 import type {
   StageBonusType,
+  StageClearCondition,
   StageDefinition,
   StageTheme,
   StageType,
@@ -148,8 +149,8 @@ export function getStageBonusLabel(
 export function getStageThemeLabel(theme: StageTheme): string {
   const labels: Record<StageTheme, string> = {
     rain_forest: "비의 숲",
-    burning_cave: "불타는 동굴",
-    vine_swamp: "덩굴 늪",
+    burning_cave: "불씨 동굴",
+    vine_swamp: "덩굴 습지",
   };
 
   return labels[theme];
@@ -164,4 +165,14 @@ export function getStageTypeLabel(type: StageType): string {
   };
 
   return labels[type];
+}
+
+export function getStageClearConditionLabel(condition: StageClearCondition): string {
+  const labels: Record<StageClearCondition, string> = {
+    kill_all: "모든 몬스터 처치",
+    kill_boss: "보스 처치",
+    survive: "연속 웨이브 생존",
+  };
+
+  return labels[condition];
 }

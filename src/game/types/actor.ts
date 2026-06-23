@@ -1,3 +1,6 @@
+import type { BossId } from "./boss";
+import type { FrogEvolutionId } from "./frog";
+
 export type ActorTeam = "ally" | "enemy";
 
 export type ActorRole = "hero" | "monster" | "companion" | "pet" | "summon";
@@ -29,4 +32,8 @@ export interface BattleActor {
   skillCooldownMs: number;
   renderOffsetY: number;
   skillIds: string[];
+  isBoss?: boolean;
+  bossId?: BossId;
+  description?: string;
+  recommendedEvolutionId?: FrogEvolutionId;
 }

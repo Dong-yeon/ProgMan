@@ -1,6 +1,8 @@
 import { decideFrogBattleAction } from "../ai/frogDecisionEngine";
 import { createMonsterForWave } from "../data/monsters";
 import { SKILLS, type SkillDefinition } from "../data/skills";
+import { EMPTY_COMPANION_BONUSES } from "../companions/companionConfig";
+import type { AggregatedCompanionBonuses } from "../companions/companionTypes";
 import type { BattleActor } from "../types/actor";
 import type {
   ActorGuardState,
@@ -18,11 +20,13 @@ import {
   recordStageClearMemory,
 } from "./lotusHeartLogic";
 import { getActorDistance, moveActorTowardTarget } from "./movementLogic";
+import { getUnlockedRegionFromStageClear } from "./regionLogic";
 import {
   getStageForWave,
   getStageProgressForWave,
   getStageStartWave,
 } from "./stageLogic";
+import { calculateStageClearReward } from "./stageRewardLogic";
 
 const HIT_DELAY_MS = 180;
 const MONSTER_SPAWN_DELAY_MS = 650;
@@ -69,10 +73,14 @@ export function createMonsterActor(wave: number): BattleActor {
     state: "idle",
     direction: "left",
     targetId: "frog-hero",
-    attackCooldownMs: 1600,
+    attackCooldownMs: monster.attackCooldownMs ?? 1600,
     skillCooldownMs: 5000,
     renderOffsetY: 0,
     skillIds: [],
+    isBoss: monster.isBoss,
+    bossId: monster.bossId,
+    description: monster.description,
+    recommendedEvolutionId: monster.recommendedEvolutionId,
   };
 }
 
@@ -115,6 +123,7 @@ export function advanceBattle(
   battleState: BattleState,
   frog: FrogCharacter,
   deltaMs: number,
+  companionBonuses: AggregatedCompanionBonuses = EMPTY_COMPANION_BONUSES,
 ): { battleState: BattleState; frog: FrogCharacter; events: BattleEvent[] } {
   const elapsedMs = battleState.elapsedMs + deltaMs;
   const context: EventContext = {
@@ -269,8 +278,24 @@ export function advanceBattle(
         }
 
         if (wave === stageProgress.stageEndWave) {
+          const clearedStageIdsBefore = [...nextFrog.lotusHeart.clearMemoryClaimed];
           const lotusResult = recordStageClearMemory(nextFrog, currentStage);
           nextFrog = lotusResult.frog;
+          const clearedStageIdsAfter = [...nextFrog.lotusHeart.clearMemoryClaimed];
+          const unlockedRegionId = currentStage.isBossStage
+            ? getUnlockedRegionFromStageClear(
+                currentStage,
+                clearedStageIdsBefore,
+                clearedStageIdsAfter,
+              )
+            : null;
+          const stageReward = calculateStageClearReward(
+            currentStage,
+            lotusResult.isFirstClear,
+            companionBonuses,
+          );
+          const stageExpResult = addExperienceToFrog(nextFrog, stageReward.rewardExp);
+          nextFrog = stageExpResult.frog;
 
           pushEvent(context, {
             type: "stage_clear",
@@ -279,6 +304,9 @@ export function advanceBattle(
             stageNumber: currentStage.stageNumber,
             stageName: currentStage.name,
             isFirstClear: lotusResult.isFirstClear,
+            regionId: currentStage.regionId,
+            isBossStage: currentStage.isBossStage,
+            unlockedRegionId,
           });
           pushEvent(context, {
             type: "lotus_memory",
@@ -289,6 +317,27 @@ export function advanceBattle(
             memoryLevel: lotusResult.memoryLevel,
             source: "stage_clear",
           });
+          pushEvent(context, {
+            type: "stage_reward",
+            actorId: nextFrog.id,
+            stageId: currentStage.id,
+            stageNumber: currentStage.stageNumber,
+            stageName: currentStage.name,
+            regionId: currentStage.regionId,
+            isBossStage: currentStage.isBossStage,
+            isFirstClear: lotusResult.isFirstClear,
+            rewardGold: stageReward.rewardGold,
+            rewardExp: stageReward.rewardExp,
+            rewardMultiplier: stageReward.rewardMultiplier,
+          });
+
+          for (const level of stageExpResult.levelsGained) {
+            pushEvent(context, {
+              type: "level_up",
+              actorId: nextFrog.id,
+              level,
+            });
+          }
         }
 
         spawnDelayMs = MONSTER_SPAWN_DELAY_MS;

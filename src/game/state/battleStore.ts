@@ -1,6 +1,7 @@
 import { createMonsterActor } from "../logic/battleEngine";
 import { resolveFrogStats, syncFrogActorStats } from "../logic/frogEvolutionLogic";
 import { getStageForWave } from "../logic/stageLogic";
+import type { AggregatedCompanionBonuses } from "../companions/companionTypes";
 import type { BattleActor } from "../types/actor";
 import type { BattleState } from "../types/battle";
 import type { FrogCharacter } from "../types/frog";
@@ -9,8 +10,9 @@ import type { StageDefinition } from "../types/stage";
 export function createFrogBattleActor(
   frog: FrogCharacter,
   stage?: StageDefinition,
+  companionBonuses?: AggregatedCompanionBonuses,
 ): BattleActor {
-  const stats = resolveFrogStats(frog, stage);
+  const stats = resolveFrogStats(frog, stage, companionBonuses);
 
   return {
     id: frog.id,
@@ -59,10 +61,14 @@ export function createInitialBattleState(frog: FrogCharacter): BattleState {
   };
 }
 
-export function createBattleStateForWave(frog: FrogCharacter, wave: number): BattleState {
+export function createBattleStateForWave(
+  frog: FrogCharacter,
+  wave: number,
+  companionBonuses?: AggregatedCompanionBonuses,
+): BattleState {
   const safeWave = Math.max(1, Math.floor(wave));
   const stage = getStageForWave(safeWave);
-  const hero = createFrogBattleActor(frog, stage);
+  const hero = createFrogBattleActor(frog, stage, companionBonuses);
   const monster = createMonsterActor(safeWave);
 
   return {
@@ -86,6 +92,7 @@ export function syncBattleStateWithFrog(
   battleState: BattleState,
   frog: FrogCharacter,
   stage?: StageDefinition,
+  companionBonuses?: AggregatedCompanionBonuses,
 ): BattleState {
-  return syncFrogActorStats(battleState, frog, stage);
+  return syncFrogActorStats(battleState, frog, stage, companionBonuses);
 }

@@ -1,4 +1,8 @@
 import { FROG_EVOLUTIONS } from "../data/frogEvolutions";
+import {
+  applyCompanionCombatBonuses,
+} from "../companions/companionBonusCalculator";
+import type { AggregatedCompanionBonuses } from "../companions/companionTypes";
 import type { BattleState } from "../types/battle";
 import type {
   FrogCharacter,
@@ -20,6 +24,7 @@ export function getFrogEvolution(id: FrogEvolutionId): FrogEvolution {
 export function resolveFrogStats(
   frog: FrogCharacter,
   stage?: StageDefinition,
+  companionBonuses?: AggregatedCompanionBonuses,
 ): ResolvedFrogStats {
   const evolution = getFrogEvolution(frog.evolutionId);
   const levelHpBonus = frog.level * 6;
@@ -29,7 +34,7 @@ export function resolveFrogStats(
   const memoryLevel = lotusHeart.memoryLevel[frog.evolutionId] ?? 0;
   const memoryBonusMultiplier = getMemoryBonusMultiplier(memoryLevel);
 
-  const stats = {
+  const baseStats = {
     name: evolution.name,
     element: evolution.element,
     maxHp: Math.round(
@@ -47,6 +52,9 @@ export function resolveFrogStats(
     damageReduction: 0,
     skillIds: [...new Set([...frog.skillIds, ...evolution.skillIds])],
   };
+  const stats = companionBonuses
+    ? applyCompanionCombatBonuses(baseStats, companionBonuses)
+    : baseStats;
 
   return stage ? applyStageBonusToStats(stats, frog, stage) : stats;
 }
@@ -72,8 +80,9 @@ export function syncFrogActorStats(
   battleState: BattleState,
   frog: FrogCharacter,
   stage?: StageDefinition,
+  companionBonuses?: AggregatedCompanionBonuses,
 ): BattleState {
-  const stats = resolveFrogStats(frog, stage);
+  const stats = resolveFrogStats(frog, stage, companionBonuses);
 
   return {
     ...battleState,

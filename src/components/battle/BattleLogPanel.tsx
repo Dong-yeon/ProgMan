@@ -1,7 +1,7 @@
 export interface BattleLogEntry {
   id: string;
   text: string;
-  tone: "lotus" | "stage" | "ai";
+  tone: "lotus" | "stage" | "ai" | "companion" | "growth";
 }
 
 interface BattleLogPanelProps {

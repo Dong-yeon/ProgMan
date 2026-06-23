@@ -1,7 +1,7 @@
 import type { FrogCharacter } from "../types/frog";
 
 export function getExpToNextLevel(level: number): number {
-  return Math.round(42 + level * 13 + Math.pow(level, 1.35) * 5);
+  return Math.round(34 + level * 10 + Math.pow(level, 1.28) * 4);
 }
 
 export interface FrogExpResult {
