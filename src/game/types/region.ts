@@ -13,7 +13,8 @@ export interface RegionDefinition {
   name: string;
   description: string;
   theme: StageTheme;
-  recommendedEvolutionIds: FrogEvolutionId[];
+  recommendedEvolutionId: FrogEvolutionId;
+  secondaryRecommendedEvolutionIds?: FrogEvolutionId[];
   stageIds: string[];
   bossStageId: string;
   unlockRequirement?: RegionUnlockRequirement;

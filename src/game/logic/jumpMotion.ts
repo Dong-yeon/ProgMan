@@ -1,7 +1,7 @@
-import type { ActorState } from "../types/actor";
+import { isActorDefeated, type ActorState } from "../types/actor";
 
 export function getHopRenderOffsetY(elapsedMs: number, state: ActorState): number {
-  if (state === "dead" || state === "idle") {
+  if (isActorDefeated({ state }) || state === "idle") {
     return 0;
   }
 

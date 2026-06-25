@@ -4,6 +4,7 @@ import {
 } from "../companions/companionBonusCalculator";
 import type { AggregatedCompanionBonuses } from "../companions/companionTypes";
 import type { BattleState } from "../types/battle";
+import { isActorDefeated } from "../types/actor";
 import type {
   FrogCharacter,
   FrogEvolution,
@@ -97,7 +98,7 @@ export function syncFrogActorStats(
         ...actor,
         name: stats.name,
         maxHp: stats.maxHp,
-        hp: actor.state === "dead" ? 0 : Math.max(1, Math.round(stats.maxHp * hpRatio)),
+        hp: isActorDefeated(actor) ? 0 : Math.max(1, Math.round(stats.maxHp * hpRatio)),
         attack: stats.attack,
         defense: stats.defense,
         skillDamageMultiplier: stats.skillDamageMultiplier,

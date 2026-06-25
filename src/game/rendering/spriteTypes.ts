@@ -43,6 +43,7 @@ export interface SpriteSheetDefinition {
   frameWidth: number;
   frameHeight: number;
   columns: number;
+  rows: number;
   scale: number;
   anchor: SpriteAnchor;
   animations: Partial<Record<AnimationKey, SpriteAnimationClip>>;

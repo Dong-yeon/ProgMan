@@ -6,7 +6,7 @@ import type {
   LotusHeart,
 } from "../types/frog";
 import type { StageDefinition } from "../types/stage";
-import { isStageBonusActive } from "./stageLogic";
+import { getEvolutionAffinity } from "./recommendationLogic";
 
 export const LOTUS_MEMORY_EXP_PER_LEVEL = 10;
 export const LOTUS_MEMORY_MAX_LEVEL = 5;
@@ -210,7 +210,8 @@ export function recordStageClearMemory(
   const baseGain = isFirstClear
     ? LOTUS_FIRST_CLEAR_MEMORY_GAIN
     : LOTUS_REPEAT_CLEAR_MEMORY_GAIN;
-  const recommendedBonus = isStageBonusActive(frog, stage)
+  const affinity = getEvolutionAffinity(frog, stage);
+  const recommendedBonus = affinity.isCombatBonusActive
     ? stage.isBossStage
       ? LOTUS_BOSS_RECOMMENDED_CLEAR_MEMORY_GAIN
       : LOTUS_RECOMMENDED_CLEAR_MEMORY_GAIN

@@ -69,5 +69,6 @@ export interface TutorialContext {
   showEvolution: boolean;
   showDevolution: boolean;
   isStageBonusActive: boolean;
+  isRecommendationGuideOnly: boolean;
   hasPendingOfflineReward: boolean;
 }

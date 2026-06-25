@@ -3,7 +3,11 @@ import { createMonsterForWave } from "../data/monsters";
 import { SKILLS, type SkillDefinition } from "../data/skills";
 import { EMPTY_COMPANION_BONUSES } from "../companions/companionConfig";
 import type { AggregatedCompanionBonuses } from "../companions/companionTypes";
-import type { BattleActor } from "../types/actor";
+import {
+  getZeroHpActorState,
+  isActorDefeated,
+  type BattleActor,
+} from "../types/actor";
 import type {
   ActorGuardState,
   BattleDefeatState,
@@ -108,7 +112,7 @@ function createPendingHit(
 }
 
 function getOpposingTarget(actor: BattleActor, actors: BattleActor[]): BattleActor | undefined {
-  return actors.find((target) => target.team !== actor.team && target.state !== "dead");
+  return actors.find((target) => target.team !== actor.team && !isActorDefeated(target));
 }
 
 function combineDamageReductions(actorReduction: number, guardReduction: number): number {
@@ -182,7 +186,7 @@ export function advanceBattle(
     const attacker = actors.find((actor) => actor.id === hit.attackerId);
     const target = actors.find((actor) => actor.id === hit.targetId);
 
-    if (!attacker || !target || attacker.state === "dead" || target.state === "dead") {
+    if (!attacker || !target || isActorDefeated(attacker) || isActorDefeated(target)) {
       continue;
     }
 
@@ -204,7 +208,7 @@ export function advanceBattle(
       return {
         ...actor,
         hp: Math.max(0, actor.hp - damage),
-        state: actor.hp - damage <= 0 ? "dead" : "hit",
+        state: actor.hp - damage <= 0 ? getZeroHpActorState(actor) : "hit",
         renderOffsetY: actor.hp - damage <= 0 ? 0 : actor.renderOffsetY,
       };
     });
@@ -222,7 +226,7 @@ export function advanceBattle(
     if (hit.effectType === "sustain_attack" && attacker.team === "ally") {
       const healAmount = Math.max(1, Math.round(damage * (SKILLS[hit.skillId ?? ""]?.selfHealRatio ?? 0)));
       actors = actors.map((actor) => {
-        if (actor.id !== attacker.id || actor.state === "dead") {
+        if (actor.id !== attacker.id || isActorDefeated(actor)) {
           return actor;
         }
 
@@ -253,10 +257,10 @@ export function advanceBattle(
     }
 
     const updatedTarget = actors.find((actor) => actor.id === target.id);
-    if (updatedTarget?.state === "dead") {
-      pushEvent(context, { type: "death", actorId: updatedTarget.id });
-
+    if (updatedTarget && isActorDefeated(updatedTarget)) {
       if (updatedTarget.team === "enemy") {
+        pushEvent(context, { type: "death", actorId: updatedTarget.id });
+
         const stageProgress = getStageProgressForWave(wave);
         const currentStage = stageProgress.stage;
         const monsterDef = createMonsterForWave(wave, currentStage);
@@ -385,11 +389,11 @@ export function advanceBattle(
 
   const hero = actors.find((actor) => actor.team === "ally" && actor.role === "hero");
   const activeEnemies = actors.filter(
-    (actor) => actor.team === "enemy" && actor.state !== "dead",
+    (actor) => actor.team === "enemy" && !isActorDefeated(actor),
   );
   const monster = activeEnemies[0];
 
-  if (hero && hero.state !== "dead" && monster && !defeatState) {
+  if (hero && !isActorDefeated(hero) && monster && !defeatState) {
     const heroIndex = actors.findIndex((actor) => actor.id === hero.id);
     const hasPendingHeroHit = pendingHits.some((hit) => hit.attackerId === hero.id);
     const pendingHeroHit = pendingHits.find((hit) => hit.attackerId === hero.id);
@@ -416,7 +420,7 @@ export function advanceBattle(
       });
       const target = action.targetId
         ? actors.find(
-            (actor) => actor.id === action.targetId && actor.state !== "dead",
+            (actor) => actor.id === action.targetId && !isActorDefeated(actor),
           )
         : undefined;
       const heroCooldown = cooldowns[hero.id] ?? {
@@ -495,7 +499,7 @@ export function advanceBattle(
       const pendingTarget =
         actors.find(
           (actor) =>
-            actor.id === pendingHeroHit?.targetId && actor.state !== "dead",
+            actor.id === pendingHeroHit?.targetId && !isActorDefeated(actor),
         ) ?? monster;
       const pendingState = pendingHeroHit?.skillId ? "skill" : "attack";
 
@@ -509,7 +513,7 @@ export function advanceBattle(
     }
   }
 
-  const activeActors = actors.filter((actor) => actor.state !== "dead");
+  const activeActors = actors.filter((actor) => !isActorDefeated(actor));
   for (const actor of activeActors) {
     if (actor.team !== "enemy" || defeatState) {
       continue;

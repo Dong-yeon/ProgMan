@@ -75,7 +75,8 @@ function getStepIdForSignal(
 
   if (signal.type === "recommended_mismatch") {
     return context.frogEvolutionId !== "base_frog" &&
-      !context.isStageBonusActive
+      !context.isStageBonusActive &&
+      !context.isRecommendationGuideOnly
       ? "recommended_evolution"
       : null;
   }

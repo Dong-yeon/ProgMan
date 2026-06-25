@@ -32,14 +32,15 @@ namespace ProgMan.UI
                 rectTransform = GetComponent<RectTransform>();
             }
 
+            Vector2 anchorMin;
+            Vector2 anchorMax;
             Rect safeArea = Screen.safeArea;
-            Vector2 anchorMin = safeArea.position;
-            Vector2 anchorMax = safeArea.position + safeArea.size;
-
-            anchorMin.x /= Screen.width;
-            anchorMin.y /= Screen.height;
-            anchorMax.x /= Screen.width;
-            anchorMax.y /= Screen.height;
+            CalculateAnchors(
+                safeArea,
+                Screen.width,
+                Screen.height,
+                out anchorMin,
+                out anchorMax);
 
             rectTransform.anchorMin = anchorMin;
             rectTransform.anchorMax = anchorMax;
@@ -48,6 +49,37 @@ namespace ProgMan.UI
 
             lastSafeArea = safeArea;
             lastScreenSize = new Vector2Int(Screen.width, Screen.height);
+        }
+
+        public static void CalculateAnchors(
+            Rect safeArea,
+            int screenWidth,
+            int screenHeight,
+            out Vector2 anchorMin,
+            out Vector2 anchorMax)
+        {
+            int safeScreenWidth = Mathf.Max(1, screenWidth);
+            int safeScreenHeight = Mathf.Max(1, screenHeight);
+            Rect clampedSafeArea = safeArea.width <= 0f || safeArea.height <= 0f
+                ? new Rect(0f, 0f, safeScreenWidth, safeScreenHeight)
+                : safeArea;
+
+            anchorMin = new Vector2(
+                Mathf.Clamp01(clampedSafeArea.xMin / safeScreenWidth),
+                Mathf.Clamp01(clampedSafeArea.yMin / safeScreenHeight));
+            anchorMax = new Vector2(
+                Mathf.Clamp01(clampedSafeArea.xMax / safeScreenWidth),
+                Mathf.Clamp01(clampedSafeArea.yMax / safeScreenHeight));
+
+            if (anchorMax.x < anchorMin.x)
+            {
+                anchorMax.x = anchorMin.x;
+            }
+
+            if (anchorMax.y < anchorMin.y)
+            {
+                anchorMax.y = anchorMin.y;
+            }
         }
     }
 }

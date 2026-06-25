@@ -18,8 +18,8 @@ export function BattleLogPanel({ entries }: BattleLogPanelProps) {
 
       {entries.length > 0 ? (
         <ol className="battle-log-list">
-          {entries.map((entry) => (
-            <li key={entry.id} className={`battle-log-entry ${entry.tone}`}>
+          {entries.map((entry, index) => (
+            <li key={`${entry.id}-${index}`} className={`battle-log-entry ${entry.tone}`}>
               {entry.text}
             </li>
           ))}

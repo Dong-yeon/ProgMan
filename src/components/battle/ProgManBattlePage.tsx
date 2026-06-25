@@ -44,7 +44,11 @@ import {
   getKnownClearedStageIds,
   getRegionForStage,
 } from "../../game/logic/regionLogic";
-import { getStageForWave, isStageBonusActive } from "../../game/logic/stageLogic";
+import {
+  getEvolutionAffinity,
+  getStageRecommendationContext,
+} from "../../game/logic/recommendationLogic";
+import { getStageForWave } from "../../game/logic/stageLogic";
 import { SAVE_DATA_VERSION } from "../../game/save/saveTypes";
 import { getTutorialStepDefinition } from "../../game/tutorial/tutorialDefinitions";
 import {
@@ -94,6 +98,7 @@ import { FrogEvolutionPanel } from "../frog/FrogEvolutionPanel";
 import { FrogStatusPanel } from "../frog/FrogStatusPanel";
 import { LotusHeartPanel } from "../frog/LotusHeartPanel";
 import { SaveDebugPanel } from "../save/SaveDebugPanel";
+import { ArtReviewPanel } from "../art/ArtReviewPanel";
 import { CompanionPanel } from "../companions/CompanionPanel";
 import { CoachMessage } from "../tutorial/CoachMessage";
 import { HelpPanel } from "../tutorial/HelpPanel";
@@ -173,7 +178,7 @@ function createLotusMemoryLogEntry(event: BattleLotusMemoryEvent): BattleLogEntr
   const evolutionName = FROG_EVOLUTIONS[event.evolutionId]?.name ?? event.evolutionId;
   const sourceLabel: Record<BattleLotusMemoryEvent["source"], string> = {
     stage_clear: "연꽃심 기억",
-    defeat: "패배 기억",
+    defeat: "쓰러짐 기억",
     devolution: "퇴화 기억",
   };
 
@@ -302,6 +307,7 @@ function createDamageText(
 
 function createTutorialContextForGameState(gameState: GameState) {
   const stage = getStageForWave(gameState.battle.wave);
+  const affinity = getEvolutionAffinity(gameState.frog, stage);
 
   return createTutorialContext({
     mode: gameState.gameMode,
@@ -310,7 +316,8 @@ function createTutorialContextForGameState(gameState: GameState) {
     stage,
     showEvolution: canFrogEvolve(gameState.frog),
     showDevolution: canFrogDevolve(gameState.frog),
-    isStageBonusActive: isStageBonusActive(gameState.frog, stage),
+    isStageBonusActive: affinity.isCombatBonusActive,
+    isRecommendationGuideOnly: affinity.isGuideOnly,
     hasPendingOfflineReward: Boolean(gameState.pendingOfflineReward),
   });
 }
@@ -589,9 +596,12 @@ export function ProgManBattlePage() {
         signals.push({ type: "offline_reward_available" });
       }
 
+      const affinity = getEvolutionAffinity(previous.frog, stage);
+
       if (
         previous.frog.evolutionId !== "base_frog" &&
-        previous.frog.evolutionId !== stage.recommendedEvolutionId
+        !affinity.isCombatBonusActive &&
+        !affinity.isGuideOnly
       ) {
         signals.push({ type: "recommended_mismatch", stageId: stage.id });
       }
@@ -638,8 +648,23 @@ export function ProgManBattlePage() {
     [gameState.frog, currentStage, companionBonuses],
   );
   const currentEvolution = getFrogEvolution(gameState.frog.evolutionId);
-  const recommendedEvolution = FROG_EVOLUTIONS[currentStage.recommendedEvolutionId];
-  const isCurrentStageBonusActive = isStageBonusActive(gameState.frog, currentStage);
+  const recommendationContext = useMemo(
+    () => getStageRecommendationContext(currentStage),
+    [currentStage],
+  );
+  const evolutionAffinity = useMemo(
+    () => getEvolutionAffinity(gameState.frog, currentStage),
+    [gameState.frog, currentStage],
+  );
+  const regionRecommendedEvolution =
+    FROG_EVOLUTIONS[recommendationContext.regionRecommendedEvolutionId];
+  const overrideRecommendedEvolution = recommendationContext.overrideRecommendedEvolutionId
+    ? FROG_EVOLUTIONS[recommendationContext.overrideRecommendedEvolutionId]
+    : undefined;
+  const secondaryRecommendedEvolutions =
+    recommendationContext.secondaryRecommendedEvolutionIds.map(
+      (evolutionId) => FROG_EVOLUTIONS[evolutionId],
+    );
   const frogActor = gameState.battle.actors.find((actor) => actor.id === gameState.frog.id);
   const monsterActor = gameState.battle.actors.find((actor) => actor.team === "enemy");
   const expToNextLevel = getExpToNextLevel(gameState.frog.level);
@@ -787,11 +812,14 @@ export function ProgManBattlePage() {
 
       const frog = reviveWithLotusHeart(previous.frog);
       const companionBonuses = calculateCompanionBonuses(previous.companions);
-      const battle = createBattleStateForWave(
-        frog,
-        defeatState.retryWave,
-        companionBonuses,
-      );
+      const battle = {
+        ...createBattleStateForWave(
+          frog,
+          defeatState.retryWave,
+          companionBonuses,
+        ),
+        nextEventId: previous.battle.nextEventId,
+      };
       const hero = battle.actors.find((actor) => actor.id === frog.id);
       const reviveFeedback = hero
         ? [createReviveFeedbackEvent(hero, previous.battle.elapsedMs)]
@@ -979,14 +1007,14 @@ export function ProgManBattlePage() {
           {showEvolution ? (
             <div className="flow-alert evolution-alert">
               <strong>진화 가능</strong>
-              <span>Lv.10에 도달했습니다. 진화를 선택해 1지역 보스전에 대비하세요.</span>
+              <span>Lv.10에 도달했습니다. 지역 추천 진화를 보고 첫 보스전에 대비하세요.</span>
             </div>
           ) : null}
           {currentStage.isBossStage ? (
             <div className="flow-alert boss-alert">
               <strong>보스전 진입</strong>
               <span>
-                {currentStage.name} · 추천 진화 {recommendedEvolution.name} · 클리어 시 다음 지역이 해금됩니다.
+                {currentStage.name} · 지역 추천 진화 {regionRecommendedEvolution.name} · 클리어 시 다음 지역이 해금됩니다.
               </span>
             </div>
           ) : null}
@@ -1000,7 +1028,7 @@ export function ProgManBattlePage() {
             frogStats={frogStats}
             currentEvolution={currentEvolution}
             stage={currentStage}
-            recommendedEvolution={recommendedEvolution}
+            recommendedEvolution={regionRecommendedEvolution}
             companionName={equippedCompanionName}
             companionBonusSummary={companionBonusSummary}
             expToNextLevel={expToNextLevel}
@@ -1026,10 +1054,13 @@ export function ProgManBattlePage() {
           <StagePanel
             stage={currentStage}
             region={currentRegion}
-            recommendedEvolution={recommendedEvolution}
+            regionRecommendedEvolution={regionRecommendedEvolution}
+            overrideRecommendedEvolution={overrideRecommendedEvolution}
+            secondaryRecommendedEvolutions={secondaryRecommendedEvolutions}
             currentEvolution={currentEvolution}
-            isBonusActive={isCurrentStageBonusActive}
+            affinity={evolutionAffinity}
           />
+          <ArtReviewPanel />
           <FrogStatusPanel
             frog={gameState.frog}
             stats={frogStats}

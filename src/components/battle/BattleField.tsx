@@ -54,8 +54,8 @@ export function BattleField({
 
         <CombatFeedbackLayer events={feedbackEvents} layer="front_actor" />
 
-        {damageTexts.map((text) => (
-          <DamageText key={text.id} text={text} />
+        {damageTexts.map((text, index) => (
+          <DamageText key={`${text.id}-${index}`} text={text} />
         ))}
 
         <CombatFeedbackLayer events={feedbackEvents} layer="screen" />

@@ -5,7 +5,8 @@
     "ProgMan.Core",
     "ProgMan.Data",
     "ProgMan.Save",
-    "ProgMan.Api"
+    "ProgMan.Api",
+    "ProgMan.UI"
   ],
   "includePlatforms": [
     "Editor"

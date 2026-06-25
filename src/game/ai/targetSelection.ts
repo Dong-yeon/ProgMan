@@ -1,4 +1,4 @@
-import type { BattleActor } from "../types/actor";
+import { isActorDefeated, type BattleActor } from "../types/actor";
 import type { FrogDecisionContext, FrogAiProfile, TargetPriority } from "./frogAiTypes";
 
 function getDistance(a: BattleActor, b: BattleActor): number {
@@ -95,7 +95,7 @@ function selectByPriority(
 
 export function getActiveEnemies(context: FrogDecisionContext): BattleActor[] {
   return context.battleState.actors.filter(
-    (actor) => actor.team === "enemy" && actor.state !== "dead",
+    (actor) => actor.team === "enemy" && !isActorDefeated(actor),
   );
 }
 

@@ -57,19 +57,29 @@ const FROG_FRAMES: Record<ActorState, string[]> = {
     "gdd..ddg",
     "........",
   ],
+  downed: [
+    "........",
+    "..gggg..",
+    ".ggwgg.",
+    ".ggbgg.",
+    ".ggggg.",
+    "ggpggg.",
+    "gdd.dd.",
+    "........",
+  ],
   dead: [
     "........",
     "..gggg..",
-    ".gxbxg..",
-    ".gggggg.",
-    ".ggddgg.",
-    "..dddd..",
-    "........",
+    ".ggwgg.",
+    ".ggbgg.",
+    ".ggggg.",
+    "ggpggg.",
+    "gdd.dd.",
     "........",
   ],
 };
 
-const MONSTER_FRAMES: Record<ActorState, string[]> = {
+const MONSTER_FRAMES: Record<Exclude<ActorState, "downed">, string[]> = {
   idle: [
     "...s....",
     "..sss...",
@@ -189,8 +199,10 @@ export function getFrogPixelFrame(
 }
 
 export function getMonsterPixelFrame(state: ActorState): PixelSpriteFrame {
+  const monsterState = state === "downed" ? "dead" : state;
+
   return {
-    pixels: MONSTER_FRAMES[state] ?? MONSTER_FRAMES.idle,
+    pixels: MONSTER_FRAMES[monsterState] ?? MONSTER_FRAMES.idle,
     palette: getMonsterPalette(),
   };
 }

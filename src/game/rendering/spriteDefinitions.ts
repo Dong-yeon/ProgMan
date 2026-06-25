@@ -1,4 +1,4 @@
-import baseFrogSheet from "../../assets/sprites/frogs/base_frog.svg";
+import baseFrogFullStripSample from "../../assets/sprites/samples/frogs/base_frog/base_frog_full_strip_sample_v1_64x64.png";
 import fireFrogSheet from "../../assets/sprites/frogs/fire_frog.svg";
 import rainFrogSheet from "../../assets/sprites/frogs/rain_frog.svg";
 import woodFrogSheet from "../../assets/sprites/frogs/wood_frog.svg";
@@ -14,13 +14,14 @@ import type {
 function createClip(
   key: AnimationKey,
   startFrame: number,
+  frameCount: number,
   loop: boolean,
   fps = 6,
 ): SpriteAnimationClip {
   return {
     key,
     startFrame,
-    frameCount: 2,
+    frameCount,
     fps,
     loop,
     holdLastFrame: !loop,
@@ -28,34 +29,56 @@ function createClip(
 }
 
 const COMMON_ANIMATIONS: SpriteSheetDefinition["animations"] = {
-  idle: createClip("idle", 0, true, 4),
-  hop: createClip("hop", 2, true, 7),
-  attack: createClip("attack", 4, false, 10),
-  skill: createClip("skill", 6, false, 10),
-  hit: createClip("hit", 8, false, 12),
-  dead: createClip("dead", 10, false, 8),
-  revive: createClip("revive", 12, false, 8),
+  idle: createClip("idle", 0, 2, true, 4),
+  hop: createClip("hop", 2, 2, true, 7),
+  attack: createClip("attack", 4, 2, false, 10),
+  skill: createClip("skill", 6, 2, false, 10),
+  hit: createClip("hit", 8, 2, false, 12),
+  dead: createClip("dead", 10, 2, false, 8),
+  revive: createClip("revive", 12, 2, false, 8),
+};
+
+const BASE_FROG_FULL_STRIP_ANIMATIONS: SpriteSheetDefinition["animations"] = {
+  idle: createClip("idle", 0, 4, true, 4),
+  hop: createClip("hop", 4, 4, true, 7),
+  attack: createClip("attack", 8, 4, false, 10),
+  skill: createClip("skill", 12, 6, false, 10),
+  hit: createClip("hit", 18, 2, false, 12),
+  dead: createClip("dead", 20, 4, false, 8),
 };
 
 function createSheet(
   id: SpriteSheetId,
   imageSrc: string,
   scale: number,
+  options?: Partial<
+    Pick<
+      SpriteSheetDefinition,
+      "frameWidth" | "frameHeight" | "columns" | "rows" | "animations"
+    >
+  >,
 ): SpriteSheetDefinition {
   return {
     id,
     imageSrc,
-    frameWidth: 32,
-    frameHeight: 32,
-    columns: 14,
+    frameWidth: options?.frameWidth ?? 32,
+    frameHeight: options?.frameHeight ?? 32,
+    columns: options?.columns ?? 14,
+    rows: options?.rows ?? 1,
     scale,
     anchor: { x: 0.5, y: 1 },
-    animations: COMMON_ANIMATIONS,
+    animations: options?.animations ?? COMMON_ANIMATIONS,
   };
 }
 
 export const SPRITE_SHEETS: Record<SpriteSheetId, SpriteSheetDefinition> = {
-  base_frog: createSheet("base_frog", baseFrogSheet, 3),
+  base_frog: createSheet("base_frog", baseFrogFullStripSample, 1.5, {
+    frameWidth: 64,
+    frameHeight: 64,
+    columns: 14,
+    rows: 2,
+    animations: BASE_FROG_FULL_STRIP_ANIMATIONS,
+  }),
   rain_frog: createSheet("rain_frog", rainFrogSheet, 3),
   fire_frog: createSheet("fire_frog", fireFrogSheet, 3),
   wood_frog: createSheet("wood_frog", woodFrogSheet, 3),

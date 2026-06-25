@@ -122,7 +122,9 @@ export function SpriteAnimator({
       height: `${rect.height}px`,
       backgroundImage: `url("${sheet.imageSrc}")`,
       backgroundPosition: getSpriteBackgroundPosition(rect),
-      backgroundSize: `${sheet.frameWidth * sheet.columns}px auto`,
+      backgroundSize: `${sheet.frameWidth * sheet.columns}px ${
+        sheet.frameHeight * sheet.rows
+      }px`,
       transform: `scaleX(${direction === "left" ? -1 : 1})`,
     };
   }, [animationKey, direction, elapsedMs, sheet]);

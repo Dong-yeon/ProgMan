@@ -1,5 +1,25 @@
 # ProgMan v9 Region And Boss Spec
 
+## v16 Region Recommendation Update
+
+Regions now own the primary recommended evolution:
+
+- `rain_forest` recommends `rain_frog`.
+- `ember_cave` recommends `fire_frog`.
+- `vine_swamp` recommends `wood_frog`.
+
+Stages inherit the region recommendation by default. A stage can opt into
+`recommendedEvolutionOverride` only when it is intentionally a special matchup.
+This keeps the player from needing to switch evolutions on every stage while
+still preserving tactical exceptions.
+
+Secondary recommendations are guide-only in v16. They can reassure the player
+that another evolution is viable, but they do not activate combat bonus or lotus
+recommended-clear memory.
+
+Region unlock state remains derived from `clearedStageIds`; no save migration is
+required for this recommendation-policy change.
+
 ## Summary
 
 ProgMan v9 expands the 9-stage loop into 12 stages grouped into three regions. Each region has four stages, and the fourth stage is a boss stage. Boss fights reuse the existing single-enemy auto-battle loop, so evolution, AI, lotus memory, sprite fallback, save, and offline reward systems continue to work through the same boundaries.
@@ -17,7 +37,8 @@ Region unlock state is not saved directly. It is derived from `clearedStageIds`,
 - Boss stages use `type: "boss"`, `isBossStage: true`, `monsterCount: 1`, and `clearCondition: "kill_boss"`.
 - Initial bosses are `cloud_toad`, `volcanic_lizard`, and `thornroot_golem`.
 - Bosses are converted into normal monster actors with boss metadata such as `isBoss`, `bossId`, recommended evolution, and slower boss attack cooldown.
-- Recommended evolution remains optional. Matching it grants the existing stage bonus and a larger lotus memory recommendation bonus.
+- Boss `recommendedEvolutionId` remains metadata. Combat bonus and lotus recommended-clear memory are decided by the region/stage evolution affinity helper.
+- Boss stages use the region recommendation unless the stage itself defines a `recommendedEvolutionOverride`.
 
 ## Rewards
 

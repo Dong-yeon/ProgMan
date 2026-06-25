@@ -73,7 +73,7 @@ The battle screen shows:
 ## Out Of Scope
 
 - Lotus heart durability.
-- Permanent death.
+- Permanent loss or unrecoverable failure for the frog hero.
 - Revival failure.
 - Offline lotus memory rewards.
 - Shop, equipment, or currency systems.

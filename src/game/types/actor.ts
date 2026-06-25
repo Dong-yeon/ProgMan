@@ -5,7 +5,14 @@ export type ActorTeam = "ally" | "enemy";
 
 export type ActorRole = "hero" | "monster" | "companion" | "pet" | "summon";
 
-export type ActorState = "idle" | "hop" | "attack" | "skill" | "hit" | "dead";
+export type ActorState =
+  | "idle"
+  | "hop"
+  | "attack"
+  | "skill"
+  | "hit"
+  | "downed"
+  | "dead";
 
 export type ActorDirection = "left" | "right";
 
@@ -36,4 +43,12 @@ export interface BattleActor {
   bossId?: BossId;
   description?: string;
   recommendedEvolutionId?: FrogEvolutionId;
+}
+
+export function getZeroHpActorState(actor: Pick<BattleActor, "team">): ActorState {
+  return actor.team === "enemy" ? "dead" : "downed";
+}
+
+export function isActorDefeated(actor: Pick<BattleActor, "state">): boolean {
+  return actor.state === "dead" || actor.state === "downed";
 }

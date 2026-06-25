@@ -1,5 +1,6 @@
 import { STAGES } from "../data/stages";
 import type { FrogCharacter, ResolvedFrogStats } from "../types/frog";
+import { isRecommendedEvolutionActive } from "./recommendationLogic";
 import type {
   StageBonusType,
   StageClearCondition,
@@ -91,7 +92,7 @@ export function isStageBonusActive(
   frog: FrogCharacter,
   stage: StageDefinition,
 ): boolean {
-  return frog.evolutionId === stage.recommendedEvolutionId;
+  return isRecommendedEvolutionActive(frog, stage);
 }
 
 export function applyStageBonusToStats(
@@ -137,10 +138,10 @@ export function getStageBonusLabel(
   }
 
   const typeLabel: Record<Exclude<StageBonusType, "damage_reduce">, string> = {
-    attack_up: "공격력",
+    attack_up: "공격",
     skill_area_up: "스킬 피해",
-    exp_up: "경험치",
-    gold_up: "골드",
+    exp_up: "EXP",
+    gold_up: "Gold",
   };
 
   return `${typeLabel[bonusType]} x${formatMultiplier(bonusValue)}`;
@@ -148,7 +149,7 @@ export function getStageBonusLabel(
 
 export function getStageThemeLabel(theme: StageTheme): string {
   const labels: Record<StageTheme, string> = {
-    rain_forest: "비의 숲",
+    rain_forest: "빗물 숲",
     burning_cave: "불씨 동굴",
     vine_swamp: "덩굴 습지",
   };
@@ -171,7 +172,7 @@ export function getStageClearConditionLabel(condition: StageClearCondition): str
   const labels: Record<StageClearCondition, string> = {
     kill_all: "모든 몬스터 처치",
     kill_boss: "보스 처치",
-    survive: "연속 웨이브 생존",
+    survive: "지정 wave 생존",
   };
 
   return labels[condition];

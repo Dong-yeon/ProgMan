@@ -58,9 +58,9 @@ export function DefeatOverlay({
 
         <div className="lotus-memory-note">
           {defeatState.memoryGranted ? (
-            <span>{evolution.name} 패배 기억 +{defeatState.memoryGain}</span>
+            <span>{evolution.name} 쓰러짐 기억 +{defeatState.memoryGain}</span>
           ) : (
-            <span>이 스테이지와 진화 조합의 패배 기억은 이미 기록했습니다.</span>
+            <span>이 스테이지와 진화 조합의 쓰러짐 기억은 이미 기록했습니다.</span>
           )}
         </div>
 

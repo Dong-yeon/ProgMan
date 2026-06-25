@@ -23,7 +23,8 @@ export interface StageDefinition {
   description: string;
   theme: StageTheme;
   type: StageType;
-  recommendedEvolutionId: FrogEvolutionId;
+  recommendedEvolutionOverride?: FrogEvolutionId;
+  secondaryRecommendedEvolutionIds?: FrogEvolutionId[];
   bonusType: StageBonusType;
   bonusValue: number;
   monsterIds: string[];

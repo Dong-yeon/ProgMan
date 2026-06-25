@@ -39,7 +39,10 @@ export function RegionPanel({
 }: RegionPanelProps) {
   const progress = getRegionProgress(currentRegion, clearedStageIds);
   const remainingStagesToBoss = getRemainingStagesToBoss(currentRegion, currentStage);
-  const recommendedNames = currentRegion.recommendedEvolutionIds
+  const recommendedName =
+    FROG_EVOLUTIONS[currentRegion.recommendedEvolutionId]?.name ??
+    currentRegion.recommendedEvolutionId;
+  const secondaryNames = (currentRegion.secondaryRecommendedEvolutionIds ?? [])
     .map((evolutionId) => FROG_EVOLUTIONS[evolutionId]?.name ?? evolutionId)
     .join(" / ");
 
@@ -66,12 +69,13 @@ export function RegionPanel({
       </div>
 
       <div className="region-meta-grid">
-        <div>
-          <span>추천 흐름</span>
-          <strong>{recommendedNames}</strong>
+        <div className="region-recommendation-cell">
+          <span>지역 추천 진화</span>
+          <strong>{recommendedName}</strong>
+          {secondaryNames ? <em>보조 선택: {secondaryNames}</em> : null}
         </div>
         <div>
-          <span>보스</span>
+          <span>지역 보스</span>
           <strong>{getStageName(currentRegion.bossStageId)}</strong>
         </div>
         <div>
@@ -79,7 +83,7 @@ export function RegionPanel({
           <strong>{remainingStagesToBoss === 0 ? "현재" : `${remainingStagesToBoss} stage`}</strong>
         </div>
         <div>
-          <span>상태</span>
+          <span>진행 상태</span>
           <strong>{progress.bossCleared ? "지역 클리어" : "진행 중"}</strong>
         </div>
       </div>

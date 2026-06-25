@@ -56,9 +56,15 @@ namespace ProgMan.Editor
             controller.worldCamera = camera;
             ProgManServerSyncService serverSync = new GameObject("Server Sync Service").AddComponent<ProgManServerSyncService>();
             serverSync.useMockClient = true;
-            serverSync.platform = "windows_editor";
+            serverSync.platform = string.Empty;
             controller.serverSync = serverSync;
             controller.submitBattleResults = true;
+            MobileAppLifecycleGuard lifecycleGuard = new GameObject("Mobile App Lifecycle Guard").AddComponent<MobileAppLifecycleGuard>();
+            lifecycleGuard.serverSync = serverSync;
+            lifecycleGuard.pauseFlushLimit = 4;
+            MobileRuntimeDiagnostics runtimeDiagnostics = new GameObject("Mobile Runtime Diagnostics").AddComponent<MobileRuntimeDiagnostics>();
+            runtimeDiagnostics.applyRecommendedRuntimeSettings = true;
+            runtimeDiagnostics.showDiagnosticsLabel = false;
 
             ActorView frogView = CreateActorInstance(frogPrefab, "Frog", new Vector3(-2.35f, -0.45f, 0f));
             ActorView monsterView = CreateActorInstance(monsterPrefab, "Monster", new Vector3(2.35f, -0.45f, 0f));

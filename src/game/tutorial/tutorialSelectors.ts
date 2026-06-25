@@ -11,6 +11,7 @@ export interface CreateTutorialContextInput {
   showEvolution: boolean;
   showDevolution: boolean;
   isStageBonusActive: boolean;
+  isRecommendationGuideOnly: boolean;
   hasPendingOfflineReward: boolean;
 }
 
@@ -22,6 +23,7 @@ export function createTutorialContext({
   showEvolution,
   showDevolution,
   isStageBonusActive,
+  isRecommendationGuideOnly,
   hasPendingOfflineReward,
 }: CreateTutorialContextInput): TutorialContext {
   return {
@@ -33,6 +35,7 @@ export function createTutorialContext({
     showEvolution,
     showDevolution,
     isStageBonusActive,
+    isRecommendationGuideOnly,
     hasPendingOfflineReward,
   };
 }

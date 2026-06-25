@@ -41,7 +41,13 @@ namespace ProgMan.Editor
             MobileMainController controller = new GameObject("Mobile Main Controller").AddComponent<MobileMainController>();
             ProgManServerSyncService serverSync = new GameObject("Server Sync Service").AddComponent<ProgManServerSyncService>();
             serverSync.useMockClient = true;
-            serverSync.platform = "windows_editor";
+            serverSync.platform = string.Empty;
+            MobileAppLifecycleGuard lifecycleGuard = new GameObject("Mobile App Lifecycle Guard").AddComponent<MobileAppLifecycleGuard>();
+            lifecycleGuard.serverSync = serverSync;
+            lifecycleGuard.pauseFlushLimit = 4;
+            MobileRuntimeDiagnostics runtimeDiagnostics = new GameObject("Mobile Runtime Diagnostics").AddComponent<MobileRuntimeDiagnostics>();
+            runtimeDiagnostics.applyRecommendedRuntimeSettings = true;
+            runtimeDiagnostics.showDiagnosticsLabel = false;
 
             RectTransform header = CreatePanel(
                 "Header",
