@@ -1,0 +1,20 @@
+{
+  "name": "ProgMan.Battle",
+  "rootNamespace": "ProgMan.Battle",
+  "references": [
+    "ProgMan.Api",
+    "ProgMan.Core",
+    "ProgMan.Data",
+    "ProgMan.Save",
+    "ProgMan.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

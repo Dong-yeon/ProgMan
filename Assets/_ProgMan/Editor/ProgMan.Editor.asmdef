@@ -1,0 +1,21 @@
+{
+  "name": "ProgMan.Editor",
+  "rootNamespace": "ProgMan.Editor",
+  "references": [
+    "ProgMan.Api",
+    "ProgMan.Battle",
+    "ProgMan.UI",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
