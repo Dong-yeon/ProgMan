@@ -10,10 +10,16 @@ namespace ProgMan.Core
         public const string AlreadyOwned = "already_owned";
         public const string NotEnoughGold = "not_enough_gold";
         public const string NotOwned = "not_owned";
+        public const string MaxLevel = "max_level";
     }
 
     public static class EquipmentService
     {
+        public const int MaxEnhancementLevel = 5;
+
+        // Each enhancement level adds this fraction of the item's base flat stats.
+        public const double EnhancementFlatStepPerLevel = 0.25d;
+
         public static AggregatedEquipmentBonuses EmptyBonuses()
         {
             return new AggregatedEquipmentBonuses();
@@ -58,10 +64,24 @@ namespace ProgMan.Core
                 }
             }
 
+            Dictionary<string, int> enhancementLevels = new Dictionary<string, int>();
+            if (value != null && value.EnhancementLevels != null)
+            {
+                foreach (string equipmentId in ownedEquipmentIds)
+                {
+                    int level;
+                    if (value.EnhancementLevels.TryGetValue(equipmentId, out level) && level > 0)
+                    {
+                        enhancementLevels[equipmentId] = Math.Min(MaxEnhancementLevel, Math.Max(0, level));
+                    }
+                }
+            }
+
             return new EquipmentSaveData
             {
                 OwnedEquipmentIds = ownedEquipmentIds,
-                EquippedBySlot = equippedBySlot
+                EquippedBySlot = equippedBySlot,
+                EnhancementLevels = enhancementLevels
             };
         }
 
@@ -81,15 +101,42 @@ namespace ProgMan.Core
                 }
 
                 EquipmentDefinition definition = definitions[equipmentId];
-                bonuses.FlatHp += definition.FlatHp;
-                bonuses.FlatAttack += definition.FlatAttack;
-                bonuses.FlatDefense += definition.FlatDefense;
+                int level = GetEnhancementLevel(sanitized, equipmentId);
+                double flatScale = 1d + level * EnhancementFlatStepPerLevel;
+
+                bonuses.FlatHp += Numeric.JsRoundToInt(definition.FlatHp * flatScale);
+                bonuses.FlatAttack += Numeric.JsRoundToInt(definition.FlatAttack * flatScale);
+                bonuses.FlatDefense += Numeric.JsRoundToInt(definition.FlatDefense * flatScale);
                 bonuses.HpPercent += definition.HpPercent;
                 bonuses.AttackPercent += definition.AttackPercent;
                 bonuses.DefensePercent += definition.DefensePercent;
             }
 
             return bonuses;
+        }
+
+        public static int GetEnhancementLevel(EquipmentSaveData state, string equipmentId)
+        {
+            if (state == null || state.EnhancementLevels == null || string.IsNullOrEmpty(equipmentId))
+            {
+                return 0;
+            }
+
+            int level;
+            return state.EnhancementLevels.TryGetValue(equipmentId, out level)
+                ? Math.Min(MaxEnhancementLevel, Math.Max(0, level))
+                : 0;
+        }
+
+        public static int GetEnhanceCost(EquipmentDefinition definition, int currentLevel)
+        {
+            if (definition == null)
+            {
+                return 0;
+            }
+
+            // Cost scales with both the item's price and its current level.
+            return Numeric.JsRoundToInt(definition.Price * 0.5d * (currentLevel + 1));
         }
 
         public static ResolvedFrogStats ApplyEquipmentCombatBonuses(
@@ -159,7 +206,8 @@ namespace ProgMan.Core
                 State = new EquipmentSaveData
                 {
                     OwnedEquipmentIds = owned,
-                    EquippedBySlot = equipped
+                    EquippedBySlot = equipped,
+                    EnhancementLevels = CopyLevels(sanitized.EnhancementLevels)
                 },
                 RemainingGold = gold - definition.Price,
                 Equipment = definition,
@@ -205,7 +253,8 @@ namespace ProgMan.Core
                 State = new EquipmentSaveData
                 {
                     OwnedEquipmentIds = new List<string>(sanitized.OwnedEquipmentIds),
-                    EquippedBySlot = equipped
+                    EquippedBySlot = equipped,
+                    EnhancementLevels = CopyLevels(sanitized.EnhancementLevels)
                 }
             };
         }
@@ -229,9 +278,120 @@ namespace ProgMan.Core
                 State = new EquipmentSaveData
                 {
                     OwnedEquipmentIds = new List<string>(sanitized.OwnedEquipmentIds),
-                    EquippedBySlot = equipped
+                    EquippedBySlot = equipped,
+                    EnhancementLevels = CopyLevels(sanitized.EnhancementLevels)
                 }
             };
+        }
+
+        public static EquipmentEnhanceResult Enhance(
+            EquipmentSaveData state,
+            int gold,
+            string equipmentId,
+            IReadOnlyDictionary<string, EquipmentDefinition> definitions)
+        {
+            EquipmentSaveData sanitized = SanitizeEquipmentSaveData(state, definitions);
+
+            EquipmentDefinition definition;
+            if (string.IsNullOrEmpty(equipmentId) || !definitions.TryGetValue(equipmentId, out definition))
+            {
+                return FailEnhance(sanitized, gold, EquipmentPurchaseReasons.UnknownEquipment);
+            }
+
+            if (!sanitized.OwnedEquipmentIds.Contains(equipmentId))
+            {
+                return FailEnhance(sanitized, gold, EquipmentPurchaseReasons.NotOwned);
+            }
+
+            int currentLevel = GetEnhancementLevel(sanitized, equipmentId);
+            if (currentLevel >= MaxEnhancementLevel)
+            {
+                return FailEnhance(sanitized, gold, EquipmentPurchaseReasons.MaxLevel);
+            }
+
+            int cost = GetEnhanceCost(definition, currentLevel);
+            if (gold < cost)
+            {
+                return FailEnhance(sanitized, gold, EquipmentPurchaseReasons.NotEnoughGold);
+            }
+
+            Dictionary<string, int> levels = CopyLevels(sanitized.EnhancementLevels);
+            int nextLevel = currentLevel + 1;
+            levels[equipmentId] = nextLevel;
+
+            return new EquipmentEnhanceResult
+            {
+                Ok = true,
+                Reason = null,
+                State = new EquipmentSaveData
+                {
+                    OwnedEquipmentIds = new List<string>(sanitized.OwnedEquipmentIds),
+                    EquippedBySlot = new Dictionary<string, string>(sanitized.EquippedBySlot),
+                    EnhancementLevels = levels
+                },
+                RemainingGold = gold - cost,
+                NewLevel = nextLevel,
+                Equipment = definition
+            };
+        }
+
+        public static EquipmentDropResult Grant(
+            EquipmentSaveData state,
+            string equipmentId,
+            IReadOnlyDictionary<string, EquipmentDefinition> definitions)
+        {
+            EquipmentSaveData sanitized = SanitizeEquipmentSaveData(state, definitions);
+
+            EquipmentDefinition definition;
+            if (string.IsNullOrEmpty(equipmentId) ||
+                !definitions.TryGetValue(equipmentId, out definition) ||
+                sanitized.OwnedEquipmentIds.Contains(equipmentId))
+            {
+                return new EquipmentDropResult
+                {
+                    Dropped = false,
+                    Equipment = null,
+                    State = sanitized,
+                    Equipped = false
+                };
+            }
+
+            List<string> owned = new List<string>(sanitized.OwnedEquipmentIds) { equipmentId };
+            Dictionary<string, string> equipped = new Dictionary<string, string>(sanitized.EquippedBySlot);
+            bool equippedNow = false;
+            if (!equipped.ContainsKey(definition.Slot))
+            {
+                equipped[definition.Slot] = equipmentId;
+                equippedNow = true;
+            }
+
+            return new EquipmentDropResult
+            {
+                Dropped = true,
+                Equipment = definition,
+                State = new EquipmentSaveData
+                {
+                    OwnedEquipmentIds = owned,
+                    EquippedBySlot = equipped,
+                    EnhancementLevels = CopyLevels(sanitized.EnhancementLevels)
+                },
+                Equipped = equippedNow
+            };
+        }
+
+        public static List<EquipmentDefinition> GetOwnedInSlot(
+            EquipmentSaveData state,
+            string slot,
+            IReadOnlyDictionary<string, EquipmentDefinition> definitions)
+        {
+            EquipmentSaveData sanitized = SanitizeEquipmentSaveData(state, definitions);
+            HashSet<string> ownedSet = new HashSet<string>(sanitized.OwnedEquipmentIds);
+
+            return definitions.Values
+                .Where(definition => definition.Slot == slot && ownedSet.Contains(definition.Id))
+                .OrderBy(definition => definition.Price)
+                .ThenBy(definition => definition.Id, StringComparer.Ordinal)
+                .ToList();
         }
 
         public static EquipmentDefinition GetNextPurchasableInSlot(
@@ -270,6 +430,26 @@ namespace ProgMan.Core
                 Equipment = null,
                 Equipped = false
             };
+        }
+
+        private static EquipmentEnhanceResult FailEnhance(EquipmentSaveData state, int gold, string reason)
+        {
+            return new EquipmentEnhanceResult
+            {
+                Ok = false,
+                Reason = reason,
+                State = state,
+                RemainingGold = gold,
+                NewLevel = 0,
+                Equipment = null
+            };
+        }
+
+        private static Dictionary<string, int> CopyLevels(Dictionary<string, int> levels)
+        {
+            return levels == null
+                ? new Dictionary<string, int>()
+                : new Dictionary<string, int>(levels);
         }
 
         private static List<string> UniqueKnownIds(IEnumerable<string> values, HashSet<string> knownIds)

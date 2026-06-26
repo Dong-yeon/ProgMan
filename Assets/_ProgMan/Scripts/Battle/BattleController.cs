@@ -67,6 +67,8 @@ namespace ProgMan.Battle
         private int battleStageClearEvents;
         private int battleLotusMemoryEvents;
         private long battleStartedAtMs;
+        private EquipmentSaveData battleEquipment;
+        private int battleEquipmentDrops;
 
         private void Start()
         {
@@ -422,6 +424,7 @@ namespace ProgMan.Battle
                 FrogExpResult expResult = FrogService.AddExperienceToFrog(frog, currentMonster.ExpReward);
                 frog = expResult.Frog;
                 battleExpDelta += currentMonster.ExpReward;
+                TryRollEquipmentDrop();
                 RefreshFrogActorStatsPreservingHp();
 
                 StageProgress progress = StageService.GetStageProgressForWave(GameCatalog.Stages, wave);
@@ -444,7 +447,8 @@ namespace ProgMan.Battle
                     }
 
                     RefreshFrogActorStatsPreservingHp();
-                    Log("Stage clear: +" + reward.RewardExp + " EXP, +" + reward.RewardGold + " gold.");
+                    Log("Stage clear: +" + reward.RewardExp + " EXP, +" + reward.RewardGold + " gold." +
+                        (battleEquipmentDrops > 0 ? " Drops x" + battleEquipmentDrops + "." : ""));
                     SubmitBattleResult(progress);
                 }
                 else
@@ -572,6 +576,32 @@ namespace ProgMan.Battle
                     UpdatedAtMs = battleStartedAtMs,
                     SavedAtMs = battleStartedAtMs
                 });
+            battleEquipment = EquipmentService.SanitizeEquipmentSaveData(
+                battleStartSave.Equipment,
+                GameCatalog.Equipment);
+            battleEquipmentDrops = 0;
+        }
+
+        private void TryRollEquipmentDrop()
+        {
+            if (battleEquipment == null || currentMonster == null)
+            {
+                return;
+            }
+
+            EquipmentDropResult drop = EquipmentDropService.RollDrop(
+                battleEquipment,
+                currentMonster.IsBoss,
+                UnityEngine.Random.value,
+                UnityEngine.Random.value,
+                GameCatalog.Equipment);
+
+            if (drop.Dropped)
+            {
+                battleEquipment = drop.State;
+                battleEquipmentDrops += 1;
+                Log("Equipment drop: " + drop.Equipment.Name + (drop.Equipped ? " (equipped)" : "") + ".");
+            }
         }
 
         private async void SubmitBattleResult(StageProgress progress)
@@ -595,7 +625,7 @@ namespace ProgMan.Battle
                     OfflineReward = battleStartSave.OfflineReward,
                     StageClearCounts = battleStartSave.Progress.StageClearCounts,
                     Companions = battleStartSave.Companions,
-                    Equipment = battleStartSave.Equipment,
+                    Equipment = battleEquipment ?? battleStartSave.Equipment,
                     Tutorial = battleStartSave.Tutorial
                 });
             BattleResultSummary summary = new BattleResultSummary

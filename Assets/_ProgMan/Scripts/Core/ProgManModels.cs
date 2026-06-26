@@ -405,11 +405,13 @@ namespace ProgMan.Core
     {
         public List<string> OwnedEquipmentIds { get; set; }
         public Dictionary<string, string> EquippedBySlot { get; set; }
+        public Dictionary<string, int> EnhancementLevels { get; set; }
 
         public EquipmentSaveData()
         {
             OwnedEquipmentIds = new List<string>();
             EquippedBySlot = new Dictionary<string, string>();
+            EnhancementLevels = new Dictionary<string, int>();
         }
     }
 
@@ -438,5 +440,23 @@ namespace ProgMan.Core
         public bool Ok { get; set; }
         public string Reason { get; set; }
         public EquipmentSaveData State { get; set; }
+    }
+
+    public sealed class EquipmentEnhanceResult
+    {
+        public bool Ok { get; set; }
+        public string Reason { get; set; }
+        public EquipmentSaveData State { get; set; }
+        public int RemainingGold { get; set; }
+        public int NewLevel { get; set; }
+        public EquipmentDefinition Equipment { get; set; }
+    }
+
+    public sealed class EquipmentDropResult
+    {
+        public bool Dropped { get; set; }
+        public EquipmentDefinition Equipment { get; set; }
+        public EquipmentSaveData State { get; set; }
+        public bool Equipped { get; set; }
     }
 }

@@ -69,9 +69,11 @@ namespace ProgMan.UI
 
         [Header("Equipment")]
         public Text equipmentBodyLabel;
-        public Button buyWeaponButton;
-        public Button buyArmorButton;
-        public Button buyAccessoryButton;
+        public Button slotSelectButton;
+        public Text slotSelectLabel;
+        public Button buyButton;
+        public Button swapButton;
+        public Button enhanceButton;
 
         [Header("Popups")]
         public MobilePopupView rewardPopup;
@@ -83,6 +85,7 @@ namespace ProgMan.UI
         private int gold;
         private long nowMs;
         private MobileMainTab selectedTab;
+        private string selectedEquipmentSlot = EquipmentSlots.Weapon;
         private MobileRewardPopupAction rewardPopupAction = MobileRewardPopupAction.Close;
         private OfflineRewardResult pendingOfflineReward;
         private bool stageRewardClaimInFlight;
@@ -141,19 +144,75 @@ namespace ProgMan.UI
             SelectTab(MobileMainTab.Equipment);
         }
 
-        public void BuyWeapon()
+        public void CycleEquipmentSlot()
         {
-            BuyEquipmentForSlot(EquipmentSlots.Weapon);
+            int index = Array.IndexOf(EquipmentSlots.All, selectedEquipmentSlot);
+            int next = (index + 1) % EquipmentSlots.All.Length;
+            selectedEquipmentSlot = EquipmentSlots.All[next];
+            RefreshEquipmentTab();
         }
 
-        public void BuyArmor()
+        public void BuySelectedSlot()
         {
-            BuyEquipmentForSlot(EquipmentSlots.Armor);
+            BuyEquipmentForSlot(selectedEquipmentSlot);
         }
 
-        public void BuyAccessory()
+        public void SwapSelectedSlot()
         {
-            BuyEquipmentForSlot(EquipmentSlots.Accessory);
+            string slot = selectedEquipmentSlot;
+            EquipmentSaveData equipment = save.Equipment ?? EquipmentService.CreateDefaultEquipmentSaveData();
+            List<EquipmentDefinition> owned = EquipmentService.GetOwnedInSlot(equipment, slot, GameCatalog.Equipment);
+            if (owned.Count == 0)
+            {
+                ShowRewardPopup("Gear", "No " + slot + " gear owned yet.", "OK", MobileRewardPopupAction.Close);
+                return;
+            }
+
+            // Cycle through owned items in the slot, then an unequipped state.
+            string currentId = EquipmentService.GetEquippedId(equipment, slot, GameCatalog.Equipment);
+            int currentIndex = currentId == null
+                ? owned.Count
+                : owned.FindIndex(definition => definition.Id == currentId);
+            int nextIndex = (currentIndex + 1) % (owned.Count + 1);
+
+            EquipmentEquipResult result = nextIndex == owned.Count
+                ? EquipmentService.Unequip(equipment, slot, GameCatalog.Equipment)
+                : EquipmentService.Equip(equipment, owned[nextIndex].Id, GameCatalog.Equipment);
+
+            save.Equipment = result.State;
+            PersistRuntimeState();
+            RefreshAll();
+            SyncCurrentSave("manual_save");
+        }
+
+        public void EnhanceSelectedSlot()
+        {
+            string slot = selectedEquipmentSlot;
+            EquipmentSaveData equipment = save.Equipment ?? EquipmentService.CreateDefaultEquipmentSaveData();
+            string currentId = EquipmentService.GetEquippedId(equipment, slot, GameCatalog.Equipment);
+            if (currentId == null)
+            {
+                ShowRewardPopup("Enhance", "Equip " + slot + " gear first.", "OK", MobileRewardPopupAction.Close);
+                return;
+            }
+
+            EquipmentEnhanceResult result = EquipmentService.Enhance(equipment, gold, currentId, GameCatalog.Equipment);
+            if (!result.Ok)
+            {
+                ShowRewardPopup("Enhance", DescribeEnhanceFailure(result.Reason, currentId), "OK", MobileRewardPopupAction.Close);
+                return;
+            }
+
+            gold = result.RemainingGold;
+            save.Equipment = result.State;
+            PersistRuntimeState();
+            RefreshAll();
+            ShowRewardPopup(
+                "Enhance",
+                result.Equipment.Name + " enhanced to +" + result.NewLevel + ".\nGold " + gold,
+                "OK",
+                MobileRewardPopupAction.Close);
+            SyncCurrentSave("manual_save");
         }
 
         public void GainTrainingExp()
@@ -387,9 +446,10 @@ namespace ProgMan.UI
             Bind(evolutionTabButton, SelectEvolutionTab);
             Bind(stageTabButton, SelectStageTab);
             Bind(equipmentTabButton, SelectEquipmentTab);
-            Bind(buyWeaponButton, BuyWeapon);
-            Bind(buyArmorButton, BuyArmor);
-            Bind(buyAccessoryButton, BuyAccessory);
+            Bind(slotSelectButton, CycleEquipmentSlot);
+            Bind(buyButton, BuySelectedSlot);
+            Bind(swapButton, SwapSelectedSlot);
+            Bind(enhanceButton, EnhanceSelectedSlot);
             Bind(trainButton, GainTrainingExp);
             Bind(rainEvolutionButton, TryEvolveRain);
             Bind(fireEvolutionButton, TryEvolveFire);
@@ -577,51 +637,81 @@ namespace ProgMan.UI
 
         private void RefreshEquipmentTab()
         {
+            if (slotSelectLabel != null)
+            {
+                slotSelectLabel.text = "Slot: " + UppercaseFirst(selectedEquipmentSlot);
+            }
+
             if (equipmentBodyLabel == null)
             {
                 return;
             }
 
             EquipmentSaveData equipment = save.Equipment ?? EquipmentService.CreateDefaultEquipmentSaveData();
+            string slot = selectedEquipmentSlot;
             AggregatedEquipmentBonuses bonuses = EquipmentService.CalculateEquipmentBonuses(
                 equipment,
                 GameCatalog.Equipment);
 
+            string equippedId = EquipmentService.GetEquippedId(equipment, slot, GameCatalog.Equipment);
+            EquipmentDefinition equipped = equippedId != null && GameCatalog.Equipment.ContainsKey(equippedId)
+                ? GameCatalog.Equipment[equippedId]
+                : null;
+            int equippedLevel = EquipmentService.GetEnhancementLevel(equipment, equippedId);
+            List<EquipmentDefinition> owned = EquipmentService.GetOwnedInSlot(equipment, slot, GameCatalog.Equipment);
+            EquipmentDefinition next = EquipmentService.GetNextPurchasableInSlot(equipment, slot, GameCatalog.Equipment);
+
             StringBuilder builder = new StringBuilder();
             builder.AppendLine("Gold " + gold);
             builder.AppendLine(
-                "Bonus ATK +" + bonuses.FlatAttack + " (" + FormatPercent(bonuses.AttackPercent) + ")" +
-                "  HP +" + bonuses.FlatHp + " (" + FormatPercent(bonuses.HpPercent) + ")" +
-                "  DEF +" + bonuses.FlatDefense + " (" + FormatPercent(bonuses.DefensePercent) + ")");
+                "Total ATK +" + bonuses.FlatAttack + "/" + FormatPercent(bonuses.AttackPercent) +
+                "  HP +" + bonuses.FlatHp + "/" + FormatPercent(bonuses.HpPercent) +
+                "  DEF +" + bonuses.FlatDefense + "/" + FormatPercent(bonuses.DefensePercent));
             builder.AppendLine();
+            builder.AppendLine("Equipped: " + (equipped != null
+                ? equipped.Name + " +" + equippedLevel
+                : "none"));
+            builder.AppendLine("Owned (" + owned.Count + "): " + (owned.Count > 0
+                ? string.Join(", ", owned.ConvertAll(definition =>
+                    definition.Name + "+" + EquipmentService.GetEnhancementLevel(equipment, definition.Id)))
+                : "none"));
+            builder.AppendLine("Buy next: " + (next != null
+                ? next.Name + " (" + next.Price + "g)"
+                : "all owned"));
 
-            foreach (string slot in EquipmentSlots.All)
+            bool canEnhance = equipped != null && equippedLevel < EquipmentService.MaxEnhancementLevel;
+            if (equipped != null)
             {
-                string equippedId = EquipmentService.GetEquippedId(equipment, slot, GameCatalog.Equipment);
-                string equippedName = equippedId != null && GameCatalog.Equipment.ContainsKey(equippedId)
-                    ? GameCatalog.Equipment[equippedId].Name
-                    : "none";
-                EquipmentDefinition next = EquipmentService.GetNextPurchasableInSlot(
-                    equipment,
-                    slot,
-                    GameCatalog.Equipment);
-                string shopText = next != null
-                    ? "buy " + next.Name + " (" + next.Price + "g)"
-                    : "all owned";
-                builder.AppendLine(UppercaseFirst(slot) + ": " + equippedName + "  |  " + shopText);
+                builder.AppendLine("Enhance: " + (equippedLevel >= EquipmentService.MaxEnhancementLevel
+                    ? "+" + equippedLevel + " (max)"
+                    : "+" + equippedLevel + " -> +" + (equippedLevel + 1) +
+                      " (" + EquipmentService.GetEnhanceCost(equipped, equippedLevel) + "g)"));
             }
 
             equipmentBodyLabel.text = builder.ToString();
 
-            SetButtonInteractable(
-                buyWeaponButton,
-                EquipmentService.GetNextPurchasableInSlot(equipment, EquipmentSlots.Weapon, GameCatalog.Equipment) != null);
-            SetButtonInteractable(
-                buyArmorButton,
-                EquipmentService.GetNextPurchasableInSlot(equipment, EquipmentSlots.Armor, GameCatalog.Equipment) != null);
-            SetButtonInteractable(
-                buyAccessoryButton,
-                EquipmentService.GetNextPurchasableInSlot(equipment, EquipmentSlots.Accessory, GameCatalog.Equipment) != null);
+            SetButtonInteractable(buyButton, next != null);
+            SetButtonInteractable(swapButton, owned.Count > 0);
+            SetButtonInteractable(enhanceButton, canEnhance);
+        }
+
+        private static string DescribeEnhanceFailure(string reason, string equipmentId)
+        {
+            string name = GameCatalog.Equipment.ContainsKey(equipmentId)
+                ? GameCatalog.Equipment[equipmentId].Name
+                : "Gear";
+
+            if (reason == EquipmentPurchaseReasons.MaxLevel)
+            {
+                return name + " is already at max enhancement.";
+            }
+
+            if (reason == EquipmentPurchaseReasons.NotEnoughGold)
+            {
+                return "Not enough gold to enhance " + name + ".";
+            }
+
+            return "Enhance failed.";
         }
 
         private void BuyEquipmentForSlot(string slot)
