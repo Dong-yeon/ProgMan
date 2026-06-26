@@ -92,6 +92,7 @@ namespace ProgMan.Save
                 Currencies = ValidateCurrencySaveData(value.Currencies),
                 OfflineReward = ValidateOfflineRewardSaveData(value.OfflineReward, savedAtMs),
                 Companions = CompanionService.SanitizeCompanionSaveData(value.Companions, GameCatalog.Companions),
+                Equipment = EquipmentService.SanitizeEquipmentSaveData(value.Equipment, GameCatalog.Equipment),
                 Tutorial = ValidateTutorialSaveData(value.Tutorial, value.Mode)
             });
         }

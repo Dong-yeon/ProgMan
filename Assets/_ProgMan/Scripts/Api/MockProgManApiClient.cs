@@ -173,6 +173,7 @@ namespace ProgMan.Api
                             OfflineReward = workingSave.OfflineReward,
                             StageClearCounts = workingSave.Progress.StageClearCounts,
                             Companions = workingSave.Companions,
+                            Equipment = workingSave.Equipment,
                             Tutorial = workingSave.Tutorial
                         });
                     revision += 1;
@@ -245,6 +246,7 @@ namespace ProgMan.Api
                             OfflineReward = workingSave.OfflineReward,
                             StageClearCounts = workingSave.Progress.StageClearCounts,
                             Companions = workingSave.Companions,
+                            Equipment = workingSave.Equipment,
                             Tutorial = workingSave.Tutorial
                         });
                     revision += 1;

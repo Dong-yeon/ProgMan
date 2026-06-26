@@ -80,7 +80,8 @@ namespace ProgMan.Core
             FrogCharacter frog,
             IReadOnlyDictionary<string, FrogEvolutionDefinition> evolutions,
             StageDefinition stage = null,
-            AggregatedCompanionBonuses companionBonuses = null)
+            AggregatedCompanionBonuses companionBonuses = null,
+            AggregatedEquipmentBonuses equipmentBonuses = null)
         {
             FrogCharacter normalizedFrog = LotusHeartService.EnsureFrogLotusHeart(frog);
             FrogEvolutionDefinition evolution = GetFrogEvolution(evolutions, normalizedFrog.EvolutionId);
@@ -118,6 +119,11 @@ namespace ProgMan.Core
             if (companionBonuses != null)
             {
                 stats = CompanionService.ApplyCompanionCombatBonuses(stats, companionBonuses);
+            }
+
+            if (equipmentBonuses != null)
+            {
+                stats = EquipmentService.ApplyEquipmentCombatBonuses(stats, equipmentBonuses);
             }
 
             return stage == null

@@ -553,6 +553,95 @@ namespace ProgMan.Data
                 }
             };
 
+        public static readonly IReadOnlyDictionary<string, EquipmentDefinition> Equipment =
+            new Dictionary<string, EquipmentDefinition>
+            {
+                {
+                    "wpn_acorn_dagger",
+                    new EquipmentDefinition
+                    {
+                        Id = "wpn_acorn_dagger",
+                        Name = "Acorn Dagger",
+                        Slot = EquipmentSlots.Weapon,
+                        Rarity = "common",
+                        Description = "A sharpened acorn. Light attack boost.",
+                        Price = 60,
+                        FlatAttack = 6
+                    }
+                },
+                {
+                    "wpn_thorn_spear",
+                    new EquipmentDefinition
+                    {
+                        Id = "wpn_thorn_spear",
+                        Name = "Thorn Spear",
+                        Slot = EquipmentSlots.Weapon,
+                        Rarity = "rare",
+                        Description = "Vine-bound spear. Strong attack boost.",
+                        Price = 240,
+                        FlatAttack = 16,
+                        AttackPercent = 0.05d
+                    }
+                },
+                {
+                    "arm_bark_vest",
+                    new EquipmentDefinition
+                    {
+                        Id = "arm_bark_vest",
+                        Name = "Bark Vest",
+                        Slot = EquipmentSlots.Armor,
+                        Rarity = "common",
+                        Description = "Hardened bark plate. Light defense and HP.",
+                        Price = 70,
+                        FlatHp = 40,
+                        FlatDefense = 3
+                    }
+                },
+                {
+                    "arm_moss_plate",
+                    new EquipmentDefinition
+                    {
+                        Id = "arm_moss_plate",
+                        Name = "Moss Plate",
+                        Slot = EquipmentSlots.Armor,
+                        Rarity = "rare",
+                        Description = "Living moss armor. Strong HP and defense.",
+                        Price = 260,
+                        FlatHp = 120,
+                        FlatDefense = 9,
+                        HpPercent = 0.05d
+                    }
+                },
+                {
+                    "acc_dew_amulet",
+                    new EquipmentDefinition
+                    {
+                        Id = "acc_dew_amulet",
+                        Name = "Dew Amulet",
+                        Slot = EquipmentSlots.Accessory,
+                        Rarity = "common",
+                        Description = "A bead of morning dew. Small HP and defense.",
+                        Price = 80,
+                        FlatDefense = 2,
+                        HpPercent = 0.03d
+                    }
+                },
+                {
+                    "acc_ember_stone",
+                    new EquipmentDefinition
+                    {
+                        Id = "acc_ember_stone",
+                        Name = "Ember Stone",
+                        Slot = EquipmentSlots.Accessory,
+                        Rarity = "rare",
+                        Description = "A warm ember core. Strong attack focus.",
+                        Price = 300,
+                        FlatAttack = 8,
+                        AttackPercent = 0.06d
+                    }
+                }
+            };
+
         public static readonly IReadOnlyDictionary<string, CompanionDefinition> Companions =
             new Dictionary<string, CompanionDefinition>
             {

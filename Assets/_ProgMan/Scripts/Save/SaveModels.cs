@@ -95,6 +95,7 @@ namespace ProgMan.Save
         public CurrencySaveData Currencies { get; set; }
         public OfflineRewardSaveData OfflineReward { get; set; }
         public CompanionSaveData Companions { get; set; }
+        public EquipmentSaveData Equipment { get; set; }
         public TutorialSaveData Tutorial { get; set; }
     }
 }

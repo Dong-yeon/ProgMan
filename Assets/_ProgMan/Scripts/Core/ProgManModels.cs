@@ -365,4 +365,78 @@ namespace ProgMan.Core
             EquippedCompanionIds = new List<string>();
         }
     }
+
+    public static class EquipmentSlots
+    {
+        public const string Weapon = "weapon";
+        public const string Armor = "armor";
+        public const string Accessory = "accessory";
+
+        public static readonly string[] All =
+        {
+            Weapon,
+            Armor,
+            Accessory
+        };
+
+        public static bool IsValid(string value)
+        {
+            return value == Weapon || value == Armor || value == Accessory;
+        }
+    }
+
+    public sealed class EquipmentDefinition
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Slot { get; set; }
+        public string Rarity { get; set; }
+        public string Description { get; set; }
+        public int Price { get; set; }
+        public int FlatHp { get; set; }
+        public int FlatAttack { get; set; }
+        public int FlatDefense { get; set; }
+        public double HpPercent { get; set; }
+        public double AttackPercent { get; set; }
+        public double DefensePercent { get; set; }
+    }
+
+    public sealed class EquipmentSaveData
+    {
+        public List<string> OwnedEquipmentIds { get; set; }
+        public Dictionary<string, string> EquippedBySlot { get; set; }
+
+        public EquipmentSaveData()
+        {
+            OwnedEquipmentIds = new List<string>();
+            EquippedBySlot = new Dictionary<string, string>();
+        }
+    }
+
+    public sealed class AggregatedEquipmentBonuses
+    {
+        public int FlatHp { get; set; }
+        public int FlatAttack { get; set; }
+        public int FlatDefense { get; set; }
+        public double HpPercent { get; set; }
+        public double AttackPercent { get; set; }
+        public double DefensePercent { get; set; }
+    }
+
+    public sealed class EquipmentPurchaseResult
+    {
+        public bool Ok { get; set; }
+        public string Reason { get; set; }
+        public EquipmentSaveData State { get; set; }
+        public int RemainingGold { get; set; }
+        public EquipmentDefinition Equipment { get; set; }
+        public bool Equipped { get; set; }
+    }
+
+    public sealed class EquipmentEquipResult
+    {
+        public bool Ok { get; set; }
+        public string Reason { get; set; }
+        public EquipmentSaveData State { get; set; }
+    }
 }
