@@ -204,14 +204,16 @@ namespace ProgMan.Editor
             Text body = CreateText("Equipment Body", panel, "Equipment info", 23, TextAnchor.UpperLeft, Theme.TextPrimary);
             SetRect(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(0f, -90f), new Vector2(-40f, -430f));
 
-            Button slot = CreateButton("Slot Select Button", panel, "Slot: Weapon", 20, Theme.Accent, out Text slotLabel);
-            Button buy = CreateButton("Buy Button", panel, "Buy", 22, Theme.Warning, out _);
-            Button swap = CreateButton("Swap Button", panel, "Swap", 22, Theme.Wood, out _);
-            Button enhance = CreateButton("Enhance Button", panel, "Enhance", 22, Theme.Action, out _);
-            SetBottomButton(slot.GetComponent<RectTransform>(), 0, 4);
-            SetBottomButton(buy.GetComponent<RectTransform>(), 1, 4);
-            SetBottomButton(swap.GetComponent<RectTransform>(), 2, 4);
-            SetBottomButton(enhance.GetComponent<RectTransform>(), 3, 4);
+            Button slot = CreateButton("Slot Select Button", panel, "Slot: Weapon", 18, Theme.Accent, out Text slotLabel);
+            Button buy = CreateButton("Buy Button", panel, "Buy", 20, Theme.Warning, out _);
+            Button swap = CreateButton("Swap Button", panel, "Swap", 20, Theme.Wood, out _);
+            Button enhance = CreateButton("Enhance Button", panel, "Enhance", 20, Theme.Action, out _);
+            Button sell = CreateButton("Sell Button", panel, "Sell", 20, Theme.Warning, out _);
+            SetBottomButton(slot.GetComponent<RectTransform>(), 0, 5);
+            SetBottomButton(buy.GetComponent<RectTransform>(), 1, 5);
+            SetBottomButton(swap.GetComponent<RectTransform>(), 2, 5);
+            SetBottomButton(enhance.GetComponent<RectTransform>(), 3, 5);
+            SetBottomButton(sell.GetComponent<RectTransform>(), 4, 5);
 
             controller.equipmentBodyLabel = body;
             controller.slotSelectButton = slot;
@@ -219,6 +221,7 @@ namespace ProgMan.Editor
             controller.buyButton = buy;
             controller.swapButton = swap;
             controller.enhanceButton = enhance;
+            controller.sellButton = sell;
         }
 
         private static MobilePopupView CreatePopup(

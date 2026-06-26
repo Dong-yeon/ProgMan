@@ -165,6 +165,7 @@ namespace ProgMan.Battle
                 Name = stats.Name,
                 Team = "ally",
                 Role = "hero",
+                Element = stats.Element,
                 Hp = stats.MaxHp,
                 MaxHp = stats.MaxHp,
                 Attack = stats.Attack,
@@ -233,6 +234,7 @@ namespace ProgMan.Battle
                 Name = currentMonster.Name,
                 Team = "enemy",
                 Role = "monster",
+                Element = currentMonster.Element,
                 Hp = currentMonster.Hp,
                 MaxHp = currentMonster.Hp,
                 Attack = currentMonster.Attack,
@@ -279,7 +281,7 @@ namespace ProgMan.Battle
             int damage = DamageFormula.CalculateBasicAttackDamage(
                 attacker,
                 defender,
-                1d,
+                ElementService.GetAdvantageMultiplier(attacker.Element, defender.Element),
                 GetActiveDamageReduction(defender));
             ApplyDamage(
                 attacker,
@@ -304,7 +306,12 @@ namespace ProgMan.Battle
                 return false;
             }
 
-            SkillUseResult result = SkillService.ResolveSkillUse(frogActor, monsterActor, skill);
+            SkillUseResult result = SkillService.ResolveSkillUse(
+                frogActor,
+                monsterActor,
+                skill,
+                0d,
+                ElementService.GetAdvantageMultiplier(frogActor.Element, monsterActor.Element));
             frogSkillTimer = SkillService.GetCooldownMs(skill, frogActor.SkillCooldownMs) / 1000f;
             if (!result.Applied)
             {
@@ -601,6 +608,42 @@ namespace ProgMan.Battle
                 battleEquipment = drop.State;
                 battleEquipmentDrops += 1;
                 Log("Equipment drop: " + drop.Equipment.Name + (drop.Equipped ? " (equipped)" : "") + ".");
+                CheckpointBattleEquipment();
+            }
+        }
+
+        // Persist dropped gear immediately so a mid-stage defeat or app kill does
+        // not lose it. SaveAsync advances the server revision, and the later
+        // stage-clear submit reads that same revision, so they do not conflict.
+        private async void CheckpointBattleEquipment()
+        {
+            if (!submitBattleResults || serverSync == null || battleStartSave == null || battleEquipment == null)
+            {
+                return;
+            }
+
+            long nowMs = NowMs();
+            ProgManSaveData checkpoint = SaveFactory.CreateSaveData(
+                battleStartSave.Mode,
+                frog,
+                wave,
+                new SaveCreateOptions
+                {
+                    CreatedAtMs = battleStartSave.CreatedAtMs,
+                    UpdatedAtMs = nowMs,
+                    SavedAtMs = nowMs,
+                    Gold = battleStartSave.Currencies.Gold + battleGoldDelta,
+                    OfflineReward = battleStartSave.OfflineReward,
+                    StageClearCounts = battleStartSave.Progress.StageClearCounts,
+                    Companions = battleStartSave.Companions,
+                    Equipment = battleEquipment,
+                    Tutorial = battleStartSave.Tutorial
+                });
+
+            ApiResult<SaveWriteResult> result = await serverSync.SaveAsync(checkpoint, "battle_drop_checkpoint");
+            if (result.Ok)
+            {
+                Log("Drops secured (checkpoint saved).");
             }
         }
 

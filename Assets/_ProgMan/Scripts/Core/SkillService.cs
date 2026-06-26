@@ -39,7 +39,8 @@ namespace ProgMan.Core
             BattleActor attacker,
             BattleActor defender,
             SkillDefinition skill,
-            double extraDamageReduction = 0d)
+            double extraDamageReduction = 0d,
+            double elementMultiplier = 1d)
         {
             if (attacker == null || defender == null || skill == null)
             {
@@ -54,7 +55,8 @@ namespace ProgMan.Core
                 ? attacker.SkillDamageMultiplier
                 : 1d;
             double damageMultiplier = (skill.DamageMultiplier > 0d ? skill.DamageMultiplier : 1d) *
-                skillDamageMultiplier;
+                skillDamageMultiplier *
+                (elementMultiplier > 0d ? elementMultiplier : 1d);
             double damageReduction = Numeric.Clamp(
                 defender.DamageReduction + Math.Max(0d, extraDamageReduction),
                 0d,

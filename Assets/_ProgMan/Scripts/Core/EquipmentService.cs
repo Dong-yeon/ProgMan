@@ -20,6 +20,9 @@ namespace ProgMan.Core
         // Each enhancement level adds this fraction of the item's base flat stats.
         public const double EnhancementFlatStepPerLevel = 0.25d;
 
+        // Fraction of the gold invested (price + enhancement) refunded when selling.
+        public const double SellRefundRatio = 0.4d;
+
         public static AggregatedEquipmentBonuses EmptyBonuses()
         {
             return new AggregatedEquipmentBonuses();
@@ -331,6 +334,95 @@ namespace ProgMan.Core
                 },
                 RemainingGold = gold - cost,
                 NewLevel = nextLevel,
+                Equipment = definition
+            };
+        }
+
+        public static int GetTotalEnhanceCostSpent(EquipmentDefinition definition, int level)
+        {
+            int total = 0;
+            for (int currentLevel = 0; currentLevel < level; currentLevel += 1)
+            {
+                total += GetEnhanceCost(definition, currentLevel);
+            }
+
+            return total;
+        }
+
+        public static int GetSellRefund(EquipmentDefinition definition, int level)
+        {
+            if (definition == null)
+            {
+                return 0;
+            }
+
+            int invested = definition.Price + GetTotalEnhanceCostSpent(definition, level);
+            return Math.Max(1, Numeric.JsRoundToInt(invested * SellRefundRatio));
+        }
+
+        public static EquipmentSellResult Sell(
+            EquipmentSaveData state,
+            int gold,
+            string equipmentId,
+            IReadOnlyDictionary<string, EquipmentDefinition> definitions)
+        {
+            EquipmentSaveData sanitized = SanitizeEquipmentSaveData(state, definitions);
+
+            EquipmentDefinition definition;
+            if (string.IsNullOrEmpty(equipmentId) || !definitions.TryGetValue(equipmentId, out definition))
+            {
+                return new EquipmentSellResult
+                {
+                    Ok = false,
+                    Reason = EquipmentPurchaseReasons.UnknownEquipment,
+                    State = sanitized,
+                    RemainingGold = gold
+                };
+            }
+
+            if (!sanitized.OwnedEquipmentIds.Contains(equipmentId))
+            {
+                return new EquipmentSellResult
+                {
+                    Ok = false,
+                    Reason = EquipmentPurchaseReasons.NotOwned,
+                    State = sanitized,
+                    RemainingGold = gold
+                };
+            }
+
+            int level = GetEnhancementLevel(sanitized, equipmentId);
+            int refund = GetSellRefund(definition, level);
+
+            List<string> owned = new List<string>(sanitized.OwnedEquipmentIds);
+            owned.Remove(equipmentId);
+
+            Dictionary<string, string> equipped = new Dictionary<string, string>(sanitized.EquippedBySlot);
+            string equippedId;
+            if (equipped.TryGetValue(definition.Slot, out equippedId) && equippedId == equipmentId)
+            {
+                equipped.Remove(definition.Slot);
+            }
+
+            Dictionary<string, int> levels = CopyLevels(sanitized.EnhancementLevels);
+            levels.Remove(equipmentId);
+
+            EquipmentSaveData nextState = SanitizeEquipmentSaveData(
+                new EquipmentSaveData
+                {
+                    OwnedEquipmentIds = owned,
+                    EquippedBySlot = equipped,
+                    EnhancementLevels = levels
+                },
+                definitions);
+
+            return new EquipmentSellResult
+            {
+                Ok = true,
+                Reason = null,
+                State = nextState,
+                RemainingGold = gold + refund,
+                RefundGold = refund,
                 Equipment = definition
             };
         }
