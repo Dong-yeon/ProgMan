@@ -58,3 +58,28 @@ Exit code `0` = all passed, `2` = some failed.
 The first five fixtures are engine-free and can also be run with a standalone
 `dotnet test` over the `ProgMan.Core` / `Data` / `Save` assemblies; the last two
 require the Unity Editor.
+
+## Continuous integration
+
+`.github/workflows/unity-editmode-tests.yml` runs the EditMode suite on every
+pull request and on pushes to `master` (and via manual dispatch) using
+[GameCI](https://game.ci) on `ubuntu-latest`. It pulls the
+`unityci/editor:ubuntu-6000.5.1f1-base-*` image, caches `Library/`, and
+publishes a check named **EditMode Test Results** plus a
+`editmode-test-results` artifact.
+
+### One-time license setup (required)
+
+CI needs a Unity license. A free **Personal** license works:
+
+1. Actions tab → **Unity Activation** → **Run workflow**.
+2. Download the `Manual_Activation_File` artifact and extract the `.alf`.
+3. Upload the `.alf` at <https://license.unity3d.com/manual> and download the
+   resulting `.ulf`.
+4. Repo **Settings → Secrets and variables → Actions → New repository secret**:
+   - `UNITY_LICENSE` = the full contents of the `.ulf` file.
+
+For a Pro/Plus seat instead, set `UNITY_SERIAL`, `UNITY_EMAIL`, and
+`UNITY_PASSWORD` secrets. Until one of these is set, the workflow fails fast
+with a clear message instead of a confusing licensing error.
+
