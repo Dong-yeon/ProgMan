@@ -83,6 +83,21 @@ namespace ProgMan.Core
         public const string VineSwamp = "vine_swamp";
     }
 
+    public static class SkillTargetTeams
+    {
+        public const string Enemy = "enemy";
+        public const string Ally = "ally";
+        public const string Self = "self";
+    }
+
+    public static class SkillEffectTypes
+    {
+        public const string Damage = "damage";
+        public const string SustainAttack = "sustain_attack";
+        public const string BurstAttack = "burst_attack";
+        public const string GuardAttack = "guard_attack";
+    }
+
     public sealed class LotusHeart
     {
         public int ReviveCount { get; set; }
@@ -138,6 +153,32 @@ namespace ProgMan.Core
         {
             SkillIds = new List<string>();
         }
+    }
+
+    public sealed class SkillDefinition
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public int CooldownMs { get; set; }
+        public double DamageMultiplier { get; set; }
+        public string TargetTeam { get; set; }
+        public int Priority { get; set; }
+        public string EffectType { get; set; }
+        public int HitDelayMs { get; set; }
+        public double SelfHealRatio { get; set; }
+        public int GuardDurationMs { get; set; }
+        public double GuardDamageReduction { get; set; }
+    }
+
+    public sealed class SkillUseResult
+    {
+        public SkillDefinition Skill { get; set; }
+        public int Damage { get; set; }
+        public int SelfHeal { get; set; }
+        public int GuardDurationMs { get; set; }
+        public double GuardDamageReduction { get; set; }
+        public bool Applied { get; set; }
     }
 
     public sealed class ResolvedFrogStats

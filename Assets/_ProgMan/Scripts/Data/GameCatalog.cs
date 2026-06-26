@@ -66,6 +66,74 @@ namespace ProgMan.Data
                 }
             };
 
+        public static readonly IReadOnlyDictionary<string, SkillDefinition> Skills =
+            new Dictionary<string, SkillDefinition>
+            {
+                {
+                    "hop_slam",
+                    new SkillDefinition
+                    {
+                        Id = "hop_slam",
+                        Name = "Hop Slam",
+                        Description = "Base frog attack skill.",
+                        CooldownMs = 3200,
+                        DamageMultiplier = 1.35d,
+                        TargetTeam = SkillTargetTeams.Enemy,
+                        Priority = 1,
+                        EffectType = SkillEffectTypes.Damage,
+                        HitDelayMs = 210
+                    }
+                },
+                {
+                    "rain_splash",
+                    new SkillDefinition
+                    {
+                        Id = "rain_splash",
+                        Name = "Rain Splash",
+                        Description = "Rain evolution sustain attack with a small self heal.",
+                        CooldownMs = 4200,
+                        DamageMultiplier = 0.95d,
+                        TargetTeam = SkillTargetTeams.Enemy,
+                        Priority = 20,
+                        EffectType = SkillEffectTypes.SustainAttack,
+                        HitDelayMs = 230,
+                        SelfHealRatio = 0.35d
+                    }
+                },
+                {
+                    "ember_hop",
+                    new SkillDefinition
+                    {
+                        Id = "ember_hop",
+                        Name = "Ember Hop",
+                        Description = "Fire evolution burst attack.",
+                        CooldownMs = 3800,
+                        DamageMultiplier = 1.75d,
+                        TargetTeam = SkillTargetTeams.Enemy,
+                        Priority = 30,
+                        EffectType = SkillEffectTypes.BurstAttack,
+                        HitDelayMs = 190
+                    }
+                },
+                {
+                    "leaf_guard",
+                    new SkillDefinition
+                    {
+                        Id = "leaf_guard",
+                        Name = "Leaf Guard",
+                        Description = "Wood evolution guard attack that adds temporary damage reduction.",
+                        CooldownMs = 5000,
+                        DamageMultiplier = 1.05d,
+                        TargetTeam = SkillTargetTeams.Enemy,
+                        Priority = 25,
+                        EffectType = SkillEffectTypes.GuardAttack,
+                        HitDelayMs = 220,
+                        GuardDurationMs = 2600,
+                        GuardDamageReduction = 0.35d
+                    }
+                }
+            };
+
         public static readonly IReadOnlyDictionary<string, BossDefinition> Bosses =
             new Dictionary<string, BossDefinition>
             {
