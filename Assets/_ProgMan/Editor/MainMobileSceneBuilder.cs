@@ -80,10 +80,12 @@ namespace ProgMan.Editor
             RectTransform growthPanel = CreateContentPanel("Growth Panel", contentRoot);
             RectTransform evolutionPanel = CreateContentPanel("Evolution Panel", contentRoot);
             RectTransform stagePanel = CreateContentPanel("Stage Panel", contentRoot);
+            RectTransform equipmentPanel = CreateContentPanel("Equipment Panel", contentRoot);
 
             BuildGrowthPanel(growthPanel, controller);
             BuildEvolutionPanel(evolutionPanel, controller);
             BuildStagePanel(stagePanel, controller);
+            BuildEquipmentPanel(equipmentPanel, controller);
 
             RectTransform tabBar = CreatePanel(
                 "Bottom Tab Bar",
@@ -93,12 +95,14 @@ namespace ProgMan.Editor
                 new Vector2(0f, 74f),
                 new Vector2(0f, 148f),
                 Theme.Header);
-            Button growthTab = CreateButton("Growth Tab", tabBar, "Growth", 24, Theme.TabInactive, out Text growthTabLabel);
-            Button evolutionTab = CreateButton("Evolution Tab", tabBar, "Evolution", 24, Theme.TabInactive, out Text evolutionTabLabel);
-            Button stageTab = CreateButton("Stage Tab", tabBar, "Stage", 24, Theme.TabInactive, out Text stageTabLabel);
-            SetTabButton(growthTab.GetComponent<RectTransform>(), 0);
-            SetTabButton(evolutionTab.GetComponent<RectTransform>(), 1);
-            SetTabButton(stageTab.GetComponent<RectTransform>(), 2);
+            Button growthTab = CreateButton("Growth Tab", tabBar, "Growth", 22, Theme.TabInactive, out Text growthTabLabel);
+            Button evolutionTab = CreateButton("Evolution Tab", tabBar, "Evolution", 22, Theme.TabInactive, out Text evolutionTabLabel);
+            Button stageTab = CreateButton("Stage Tab", tabBar, "Stage", 22, Theme.TabInactive, out Text stageTabLabel);
+            Button equipmentTab = CreateButton("Equipment Tab", tabBar, "Gear", 22, Theme.TabInactive, out Text equipmentTabLabel);
+            SetTabButton(growthTab.GetComponent<RectTransform>(), 0, 4);
+            SetTabButton(evolutionTab.GetComponent<RectTransform>(), 1, 4);
+            SetTabButton(stageTab.GetComponent<RectTransform>(), 2, 4);
+            SetTabButton(equipmentTab.GetComponent<RectTransform>(), 3, 4);
 
             MobilePopupView rewardPopup = CreatePopup(
                 "Reward Popup",
@@ -122,12 +126,15 @@ namespace ProgMan.Editor
             controller.growthPanel = growthPanel.gameObject;
             controller.evolutionPanel = evolutionPanel.gameObject;
             controller.stagePanel = stagePanel.gameObject;
+            controller.equipmentPanel = equipmentPanel.gameObject;
             controller.growthTabButton = growthTab;
             controller.evolutionTabButton = evolutionTab;
             controller.stageTabButton = stageTab;
+            controller.equipmentTabButton = equipmentTab;
             controller.growthTabLabel = growthTabLabel;
             controller.evolutionTabLabel = evolutionTabLabel;
             controller.stageTabLabel = stageTabLabel;
+            controller.equipmentTabLabel = equipmentTabLabel;
             controller.rewardPopup = rewardPopup;
             controller.offlineRewardPopup = offlinePopup;
 
@@ -189,6 +196,25 @@ namespace ProgMan.Editor
             controller.stageBodyLabel = body;
             controller.rewardPopupButton = reward;
             controller.offlineRewardPopupButton = offline;
+        }
+
+        private static void BuildEquipmentPanel(RectTransform panel, MobileMainController controller)
+        {
+            CreateSectionTitle(panel, "Gear Shop");
+            Text body = CreateText("Equipment Body", panel, "Equipment info", 24, TextAnchor.UpperLeft, Theme.TextPrimary);
+            SetRect(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(0f, -90f), new Vector2(-40f, -430f));
+
+            Button weapon = CreateButton("Buy Weapon Button", panel, "Weapon", 24, Theme.Warning, out _);
+            Button armor = CreateButton("Buy Armor Button", panel, "Armor", 24, Theme.Wood, out _);
+            Button accessory = CreateButton("Buy Accessory Button", panel, "Trinket", 24, Theme.Accent, out _);
+            SetBottomButton(weapon.GetComponent<RectTransform>(), 0);
+            SetBottomButton(armor.GetComponent<RectTransform>(), 1);
+            SetBottomButton(accessory.GetComponent<RectTransform>(), 2);
+
+            controller.equipmentBodyLabel = body;
+            controller.buyWeaponButton = weapon;
+            controller.buyArmorButton = armor;
+            controller.buyAccessoryButton = accessory;
         }
 
         private static MobilePopupView CreatePopup(
@@ -405,10 +431,10 @@ namespace ProgMan.Editor
             rect.sizeDelta = sizeDelta;
         }
 
-        private static void SetTabButton(RectTransform rect, int index)
+        private static void SetTabButton(RectTransform rect, int index, int count)
         {
-            float min = index / 3f;
-            float max = (index + 1) / 3f;
+            float min = index / (float)count;
+            float max = (index + 1) / (float)count;
             rect.anchorMin = new Vector2(min, 0f);
             rect.anchorMax = new Vector2(max, 1f);
             rect.offsetMin = new Vector2(10f, 18f);

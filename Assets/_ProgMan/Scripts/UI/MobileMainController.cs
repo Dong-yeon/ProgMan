@@ -15,7 +15,8 @@ namespace ProgMan.UI
     {
         Growth,
         Evolution,
-        Stage
+        Stage,
+        Equipment
     }
 
     public enum MobileRewardPopupAction
@@ -30,12 +31,15 @@ namespace ProgMan.UI
         public Button growthTabButton;
         public Button evolutionTabButton;
         public Button stageTabButton;
+        public Button equipmentTabButton;
         public Text growthTabLabel;
         public Text evolutionTabLabel;
         public Text stageTabLabel;
+        public Text equipmentTabLabel;
         public GameObject growthPanel;
         public GameObject evolutionPanel;
         public GameObject stagePanel;
+        public GameObject equipmentPanel;
 
         [Header("Summary")]
         public Text titleLabel;
@@ -62,6 +66,12 @@ namespace ProgMan.UI
         public Text stageBodyLabel;
         public Button rewardPopupButton;
         public Button offlineRewardPopupButton;
+
+        [Header("Equipment")]
+        public Text equipmentBodyLabel;
+        public Button buyWeaponButton;
+        public Button buyArmorButton;
+        public Button buyAccessoryButton;
 
         [Header("Popups")]
         public MobilePopupView rewardPopup;
@@ -124,6 +134,26 @@ namespace ProgMan.UI
         public void SelectStageTab()
         {
             SelectTab(MobileMainTab.Stage);
+        }
+
+        public void SelectEquipmentTab()
+        {
+            SelectTab(MobileMainTab.Equipment);
+        }
+
+        public void BuyWeapon()
+        {
+            BuyEquipmentForSlot(EquipmentSlots.Weapon);
+        }
+
+        public void BuyArmor()
+        {
+            BuyEquipmentForSlot(EquipmentSlots.Armor);
+        }
+
+        public void BuyAccessory()
+        {
+            BuyEquipmentForSlot(EquipmentSlots.Accessory);
         }
 
         public void GainTrainingExp()
@@ -356,6 +386,10 @@ namespace ProgMan.UI
             Bind(growthTabButton, SelectGrowthTab);
             Bind(evolutionTabButton, SelectEvolutionTab);
             Bind(stageTabButton, SelectStageTab);
+            Bind(equipmentTabButton, SelectEquipmentTab);
+            Bind(buyWeaponButton, BuyWeapon);
+            Bind(buyArmorButton, BuyArmor);
+            Bind(buyAccessoryButton, BuyAccessory);
             Bind(trainButton, GainTrainingExp);
             Bind(rainEvolutionButton, TryEvolveRain);
             Bind(fireEvolutionButton, TryEvolveFire);
@@ -393,9 +427,11 @@ namespace ProgMan.UI
             SetPanelActive(growthPanel, tab == MobileMainTab.Growth);
             SetPanelActive(evolutionPanel, tab == MobileMainTab.Evolution);
             SetPanelActive(stagePanel, tab == MobileMainTab.Stage);
+            SetPanelActive(equipmentPanel, tab == MobileMainTab.Equipment);
             SetTabVisual(growthTabButton, growthTabLabel, tab == MobileMainTab.Growth);
             SetTabVisual(evolutionTabButton, evolutionTabLabel, tab == MobileMainTab.Evolution);
             SetTabVisual(stageTabButton, stageTabLabel, tab == MobileMainTab.Stage);
+            SetTabVisual(equipmentTabButton, equipmentTabLabel, tab == MobileMainTab.Equipment);
         }
 
         private void SetPanelActive(GameObject panel, bool active)
@@ -434,6 +470,7 @@ namespace ProgMan.UI
             RefreshGrowthTab();
             RefreshEvolutionTab();
             RefreshStageTab();
+            RefreshEquipmentTab();
             SelectTab(selectedTab);
         }
 
@@ -463,7 +500,9 @@ namespace ProgMan.UI
             ResolvedFrogStats stats = FrogService.ResolveFrogStats(
                 frog,
                 GameCatalog.FrogEvolutions,
-                stage);
+                stage,
+                GetCompanionBonuses(),
+                GetEquipmentBonuses());
 
             if (growthStatsLabel != null)
             {
@@ -534,6 +573,137 @@ namespace ProgMan.UI
                     "Active " + (bonusActive ? "yes" : "no") + "\n" +
                     "Offline " + (pendingOfflineReward != null ? pendingOfflineReward.OfflineMinutes + " min ready" : "none");
             }
+        }
+
+        private void RefreshEquipmentTab()
+        {
+            if (equipmentBodyLabel == null)
+            {
+                return;
+            }
+
+            EquipmentSaveData equipment = save.Equipment ?? EquipmentService.CreateDefaultEquipmentSaveData();
+            AggregatedEquipmentBonuses bonuses = EquipmentService.CalculateEquipmentBonuses(
+                equipment,
+                GameCatalog.Equipment);
+
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine("Gold " + gold);
+            builder.AppendLine(
+                "Bonus ATK +" + bonuses.FlatAttack + " (" + FormatPercent(bonuses.AttackPercent) + ")" +
+                "  HP +" + bonuses.FlatHp + " (" + FormatPercent(bonuses.HpPercent) + ")" +
+                "  DEF +" + bonuses.FlatDefense + " (" + FormatPercent(bonuses.DefensePercent) + ")");
+            builder.AppendLine();
+
+            foreach (string slot in EquipmentSlots.All)
+            {
+                string equippedId = EquipmentService.GetEquippedId(equipment, slot, GameCatalog.Equipment);
+                string equippedName = equippedId != null && GameCatalog.Equipment.ContainsKey(equippedId)
+                    ? GameCatalog.Equipment[equippedId].Name
+                    : "none";
+                EquipmentDefinition next = EquipmentService.GetNextPurchasableInSlot(
+                    equipment,
+                    slot,
+                    GameCatalog.Equipment);
+                string shopText = next != null
+                    ? "buy " + next.Name + " (" + next.Price + "g)"
+                    : "all owned";
+                builder.AppendLine(UppercaseFirst(slot) + ": " + equippedName + "  |  " + shopText);
+            }
+
+            equipmentBodyLabel.text = builder.ToString();
+
+            SetButtonInteractable(
+                buyWeaponButton,
+                EquipmentService.GetNextPurchasableInSlot(equipment, EquipmentSlots.Weapon, GameCatalog.Equipment) != null);
+            SetButtonInteractable(
+                buyArmorButton,
+                EquipmentService.GetNextPurchasableInSlot(equipment, EquipmentSlots.Armor, GameCatalog.Equipment) != null);
+            SetButtonInteractable(
+                buyAccessoryButton,
+                EquipmentService.GetNextPurchasableInSlot(equipment, EquipmentSlots.Accessory, GameCatalog.Equipment) != null);
+        }
+
+        private void BuyEquipmentForSlot(string slot)
+        {
+            EquipmentSaveData equipment = save.Equipment ?? EquipmentService.CreateDefaultEquipmentSaveData();
+            EquipmentDefinition next = EquipmentService.GetNextPurchasableInSlot(
+                equipment,
+                slot,
+                GameCatalog.Equipment);
+            if (next == null)
+            {
+                ShowRewardPopup("Shop", "All " + slot + " gear already owned.", "OK", MobileRewardPopupAction.Close);
+                return;
+            }
+
+            EquipmentPurchaseResult result = EquipmentService.Purchase(
+                equipment,
+                gold,
+                next.Id,
+                GameCatalog.Equipment);
+            if (!result.Ok)
+            {
+                ShowRewardPopup("Shop", DescribePurchaseFailure(result.Reason, next), "OK", MobileRewardPopupAction.Close);
+                return;
+            }
+
+            gold = result.RemainingGold;
+            save.Equipment = result.State;
+            PersistRuntimeState();
+            RefreshAll();
+            ShowRewardPopup(
+                "Shop",
+                "Bought " + next.Name + ".\n" +
+                (result.Equipped ? "Equipped automatically." : "Added to inventory.") + "\n" +
+                "Gold " + gold,
+                "OK",
+                MobileRewardPopupAction.Close);
+            SyncCurrentSave("manual_save");
+        }
+
+        private static string DescribePurchaseFailure(string reason, EquipmentDefinition definition)
+        {
+            if (reason == EquipmentPurchaseReasons.NotEnoughGold)
+            {
+                return "Not enough gold. " + definition.Name + " costs " + definition.Price + "g.";
+            }
+
+            if (reason == EquipmentPurchaseReasons.AlreadyOwned)
+            {
+                return definition.Name + " is already owned.";
+            }
+
+            return "Purchase failed.";
+        }
+
+        private AggregatedCompanionBonuses GetCompanionBonuses()
+        {
+            return save != null && save.Companions != null
+                ? CompanionService.CalculateCompanionBonuses(save.Companions, GameCatalog.Companions)
+                : CompanionService.EmptyBonuses();
+        }
+
+        private AggregatedEquipmentBonuses GetEquipmentBonuses()
+        {
+            return save != null && save.Equipment != null
+                ? EquipmentService.CalculateEquipmentBonuses(save.Equipment, GameCatalog.Equipment)
+                : EquipmentService.EmptyBonuses();
+        }
+
+        private static string FormatPercent(double value)
+        {
+            return Mathf.RoundToInt((float)(value * 100d)) + "%";
+        }
+
+        private static string UppercaseFirst(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return value;
+            }
+
+            return char.ToUpperInvariant(value[0]) + value.Substring(1);
         }
 
         private void RefreshOfflineReward()
@@ -623,6 +793,7 @@ namespace ProgMan.UI
                     OfflineReward = save.OfflineReward,
                     StageClearCounts = save.Progress.StageClearCounts,
                     Companions = save.Companions,
+                    Equipment = save.Equipment,
                     Tutorial = save.Tutorial
                 });
             currentWave = save.Progress.Wave;

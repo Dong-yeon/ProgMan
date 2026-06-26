@@ -30,6 +30,13 @@ namespace ProgMan.Api
     }
 
     [Serializable]
+    public sealed class StringStringEntryDto
+    {
+        public string key;
+        public string value;
+    }
+
+    [Serializable]
     public sealed class DeviceLoginRequestDto
     {
         public string deviceId;
@@ -226,6 +233,7 @@ namespace ProgMan.Api
         public CurrencySaveDto currencies;
         public OfflineRewardSaveDto offlineReward;
         public CompanionSaveDto companions;
+        public EquipmentSaveDto equipment;
         public TutorialSaveDto tutorial;
     }
 
@@ -279,6 +287,13 @@ namespace ProgMan.Api
     {
         public List<string> unlockedCompanionIds;
         public List<string> equippedCompanionIds;
+    }
+
+    [Serializable]
+    public sealed class EquipmentSaveDto
+    {
+        public List<string> ownedEquipmentIds;
+        public List<StringStringEntryDto> equippedBySlot;
     }
 
     [Serializable]
@@ -367,6 +382,13 @@ namespace ProgMan.Api
                     unlockedCompanionIds = Copy(save.Companions.UnlockedCompanionIds),
                     equippedCompanionIds = Copy(save.Companions.EquippedCompanionIds)
                 },
+                equipment = new EquipmentSaveDto
+                {
+                    ownedEquipmentIds = save.Equipment == null
+                        ? new List<string>()
+                        : Copy(save.Equipment.OwnedEquipmentIds),
+                    equippedBySlot = ToStringEntries(save.Equipment == null ? null : save.Equipment.EquippedBySlot)
+                },
                 tutorial = new TutorialSaveDto
                 {
                     completedStepIds = Copy(save.Tutorial.CompletedStepIds),
@@ -430,6 +452,13 @@ namespace ProgMan.Api
                     UnlockedCompanionIds = Copy(dto.companions.unlockedCompanionIds),
                     EquippedCompanionIds = Copy(dto.companions.equippedCompanionIds)
                 },
+                Equipment = dto.equipment == null
+                    ? new EquipmentSaveData()
+                    : new EquipmentSaveData
+                    {
+                        OwnedEquipmentIds = Copy(dto.equipment.ownedEquipmentIds),
+                        EquippedBySlot = ToStringDictionary(dto.equipment.equippedBySlot)
+                    },
                 Tutorial = new TutorialSaveData
                 {
                     CompletedStepIds = Copy(dto.tutorial.completedStepIds),
@@ -600,6 +629,45 @@ namespace ProgMan.Api
             }
 
             foreach (StringIntEntryDto entry in entries)
+            {
+                if (!string.IsNullOrEmpty(entry.key))
+                {
+                    dictionary[entry.key] = entry.value;
+                }
+            }
+
+            return dictionary;
+        }
+
+        private static List<StringStringEntryDto> ToStringEntries(Dictionary<string, string> dictionary)
+        {
+            List<StringStringEntryDto> entries = new List<StringStringEntryDto>();
+            if (dictionary == null)
+            {
+                return entries;
+            }
+
+            foreach (KeyValuePair<string, string> pair in dictionary)
+            {
+                entries.Add(new StringStringEntryDto
+                {
+                    key = pair.Key,
+                    value = pair.Value
+                });
+            }
+
+            return entries;
+        }
+
+        private static Dictionary<string, string> ToStringDictionary(List<StringStringEntryDto> entries)
+        {
+            Dictionary<string, string> dictionary = new Dictionary<string, string>();
+            if (entries == null)
+            {
+                return dictionary;
+            }
+
+            foreach (StringStringEntryDto entry in entries)
             {
                 if (!string.IsNullOrEmpty(entry.key))
                 {

@@ -15,6 +15,7 @@ namespace ProgMan.Save
         public OfflineRewardSaveData OfflineReward { get; set; }
         public Dictionary<string, int> StageClearCounts { get; set; }
         public CompanionSaveData Companions { get; set; }
+        public EquipmentSaveData Equipment { get; set; }
         public TutorialSaveData Tutorial { get; set; }
     }
 
@@ -121,6 +122,11 @@ namespace ProgMan.Save
             return CompanionService.SanitizeCompanionSaveData(companions, GameCatalog.Companions);
         }
 
+        public static EquipmentSaveData CreateEquipmentSaveData(EquipmentSaveData equipment)
+        {
+            return EquipmentService.SanitizeEquipmentSaveData(equipment, GameCatalog.Equipment);
+        }
+
         public static TutorialSaveData CreateTutorialSaveData(string mode, TutorialSaveData tutorial)
         {
             if (tutorial == null)
@@ -207,6 +213,7 @@ namespace ProgMan.Save
                         ? options.OfflineReward.LastOfflineRewardAtMs
                         : nowMs),
                 Companions = CreateCompanionSaveData(options.Companions),
+                Equipment = CreateEquipmentSaveData(options.Equipment),
                 Tutorial = CreateTutorialSaveData(mode, options.Tutorial)
             };
         }

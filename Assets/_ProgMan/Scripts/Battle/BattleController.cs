@@ -153,7 +153,9 @@ namespace ProgMan.Battle
             ResolvedFrogStats stats = FrogService.ResolveFrogStats(
                 frog,
                 GameCatalog.FrogEvolutions,
-                currentStage);
+                currentStage,
+                GetCompanionBonuses(),
+                GetEquipmentBonuses());
 
             frogActor = new BattleActor
             {
@@ -196,6 +198,22 @@ namespace ProgMan.Battle
         private ProgManSaveData GetCurrentBattleSave()
         {
             return serverSync != null ? serverSync.CurrentSave : null;
+        }
+
+        private AggregatedCompanionBonuses GetCompanionBonuses()
+        {
+            ProgManSaveData source = GetCurrentBattleSave();
+            return source != null && source.Companions != null
+                ? CompanionService.CalculateCompanionBonuses(source.Companions, GameCatalog.Companions)
+                : CompanionService.EmptyBonuses();
+        }
+
+        private AggregatedEquipmentBonuses GetEquipmentBonuses()
+        {
+            ProgManSaveData source = GetCurrentBattleSave();
+            return source != null && source.Equipment != null
+                ? EquipmentService.CalculateEquipmentBonuses(source.Equipment, GameCatalog.Equipment)
+                : EquipmentService.EmptyBonuses();
         }
 
         private void SpawnMonsterForCurrentWave()
@@ -455,7 +473,9 @@ namespace ProgMan.Battle
             ResolvedFrogStats stats = FrogService.ResolveFrogStats(
                 frog,
                 GameCatalog.FrogEvolutions,
-                currentStage);
+                currentStage,
+                GetCompanionBonuses(),
+                GetEquipmentBonuses());
             float hpRatio = frogActor.MaxHp > 0
                 ? Mathf.Clamp01((float)frogActor.Hp / frogActor.MaxHp)
                 : 1f;
@@ -575,6 +595,7 @@ namespace ProgMan.Battle
                     OfflineReward = battleStartSave.OfflineReward,
                     StageClearCounts = battleStartSave.Progress.StageClearCounts,
                     Companions = battleStartSave.Companions,
+                    Equipment = battleStartSave.Equipment,
                     Tutorial = battleStartSave.Tutorial
                 });
             BattleResultSummary summary = new BattleResultSummary
