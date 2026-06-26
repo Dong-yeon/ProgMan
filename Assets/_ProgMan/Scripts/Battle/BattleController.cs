@@ -35,6 +35,7 @@ namespace ProgMan.Battle
         public float monsterAttackSeconds = 1.45f;
         public float spawnDelaySeconds = 0.65f;
         public float retryDelaySeconds = 2.0f;
+        public float skillOpeningDelaySeconds = 0.8f;
 
         [Header("Server")]
         public ProgManServerSyncService serverSync;
@@ -47,9 +48,12 @@ namespace ProgMan.Battle
         private StageDefinition currentStage;
         private int wave;
         private float frogAttackTimer;
+        private float frogSkillTimer;
         private float monsterAttackTimer;
         private float spawnTimer;
         private float retryTimer;
+        private float frogGuardTimer;
+        private double frogGuardDamageReduction;
         private bool monsterDefeated;
         private bool frogDefeated;
         private ProgManSaveData battleStartSave;
@@ -58,6 +62,7 @@ namespace ProgMan.Battle
         private int battleGoldDelta;
         private int battleExpDelta;
         private int battleDamageEvents;
+        private int battleHealEvents;
         private int battleDeathEvents;
         private int battleStageClearEvents;
         private int battleLotusMemoryEvents;
@@ -82,6 +87,8 @@ namespace ProgMan.Battle
             {
                 return;
             }
+
+            UpdateTimedSkillEffects();
 
             if (frogDefeated)
             {
@@ -108,7 +115,14 @@ namespace ProgMan.Battle
             }
 
             frogAttackTimer -= Time.deltaTime;
+            frogSkillTimer -= Time.deltaTime;
             monsterAttackTimer -= Time.deltaTime;
+
+            if (frogSkillTimer <= 0f && TryPerformFrogSkill())
+            {
+                frogAttackTimer = Mathf.Max(frogAttackTimer, 0.35f);
+                return;
+            }
 
             if (frogAttackTimer <= 0f)
             {
@@ -125,9 +139,16 @@ namespace ProgMan.Battle
 
         public void StartBattle(int startWave)
         {
-            wave = Mathf.Max(1, startWave);
-            frog = FrogService.CreateInitialFrogCharacter(GameModes.Normal);
-            StartBattleResultWindow(wave, frog, null);
+            ProgManSaveData sourceSave = GetCurrentBattleSave();
+            bool hasSourceSave = sourceSave != null &&
+                sourceSave.Frog != null &&
+                sourceSave.LotusHeart != null &&
+                sourceSave.Progress != null;
+            wave = Mathf.Max(1, hasSourceSave ? sourceSave.Progress.Wave : startWave);
+            frog = hasSourceSave
+                ? SaveFactory.CreateFrogFromSaveData(sourceSave.Frog, sourceSave.LotusHeart)
+                : FrogService.CreateInitialFrogCharacter(GameModes.Normal);
+            StartBattleResultWindow(wave, frog, hasSourceSave ? sourceSave : null);
             currentStage = StageService.GetStageForWave(GameCatalog.Stages, wave);
             ResolvedFrogStats stats = FrogService.ResolveFrogStats(
                 frog,
@@ -152,6 +173,9 @@ namespace ProgMan.Battle
                 Direction = "right",
                 SkillIds = stats.SkillIds
             };
+            frogActor.SkillCooldownMs = SkillService.GetCooldownMs(
+                SkillService.SelectSkill(frogActor, GameCatalog.Skills),
+                frogActor.SkillCooldownMs);
 
             if (frogView != null)
             {
@@ -159,11 +183,19 @@ namespace ProgMan.Battle
             }
 
             frogAttackTimer = 0.35f;
+            frogSkillTimer = Mathf.Max(0.1f, skillOpeningDelaySeconds);
+            frogGuardTimer = 0f;
+            frogGuardDamageReduction = 0d;
             monsterAttackTimer = monsterAttackSeconds;
             frogDefeated = false;
             monsterDefeated = false;
             SpawnMonsterForCurrentWave();
             Log("Battle started.");
+        }
+
+        private ProgManSaveData GetCurrentBattleSave()
+        {
+            return serverSync != null ? serverSync.CurrentSave : null;
         }
 
         private void SpawnMonsterForCurrentWave()
@@ -228,7 +260,81 @@ namespace ProgMan.Battle
                 attacker,
                 defender,
                 1d,
-                defender.DamageReduction);
+                GetActiveDamageReduction(defender));
+            ApplyDamage(
+                attacker,
+                defender,
+                attackerView,
+                defenderView,
+                attackerFacesRight,
+                damage);
+        }
+
+        private bool TryPerformFrogSkill()
+        {
+            if (frogActor == null || monsterActor == null || monsterActor.Hp <= 0)
+            {
+                return false;
+            }
+
+            SkillDefinition skill = SkillService.SelectSkill(frogActor, GameCatalog.Skills);
+            if (skill == null)
+            {
+                frogSkillTimer = 1f;
+                return false;
+            }
+
+            SkillUseResult result = SkillService.ResolveSkillUse(frogActor, monsterActor, skill);
+            frogSkillTimer = SkillService.GetCooldownMs(skill, frogActor.SkillCooldownMs) / 1000f;
+            if (!result.Applied)
+            {
+                return false;
+            }
+
+            ApplyDamage(
+                frogActor,
+                monsterActor,
+                frogView,
+                monsterView,
+                true,
+                result.Damage);
+
+            if (result.SelfHeal > 0 && frogActor != null && frogActor.Hp > 0)
+            {
+                int beforeHeal = frogActor.Hp;
+                frogActor.Hp = Mathf.Min(frogActor.MaxHp, frogActor.Hp + result.SelfHeal);
+                int appliedHeal = frogActor.Hp - beforeHeal;
+                if (appliedHeal > 0)
+                {
+                    battleHealEvents += 1;
+                    if (frogView != null)
+                    {
+                        SpawnDamageText(frogView.DamageAnchor, appliedHeal, true);
+                    }
+                }
+            }
+
+            if (result.GuardDurationMs > 0 && result.GuardDamageReduction > 0d)
+            {
+                frogGuardTimer = result.GuardDurationMs / 1000f;
+                frogGuardDamageReduction = result.GuardDamageReduction;
+            }
+
+            Log(skill.Name + " used: -" + result.Damage +
+                (result.SelfHeal > 0 ? ", heal +" + result.SelfHeal : "") +
+                (result.GuardDurationMs > 0 ? ", guard" : ""));
+            UpdateHud();
+            return true;
+        }
+
+        private void ApplyDamage(
+            BattleActor attacker,
+            BattleActor defender,
+            ActorView attackerView,
+            ActorView defenderView,
+            bool attackerFacesRight,
+            int damage)
+        {
             defender.Hp = Mathf.Max(0, defender.Hp - damage);
             if (damage > 0)
             {
@@ -260,6 +366,33 @@ namespace ProgMan.Battle
             }
 
             UpdateHud();
+        }
+
+        private void UpdateTimedSkillEffects()
+        {
+            if (frogGuardTimer <= 0f)
+            {
+                frogGuardDamageReduction = 0d;
+                return;
+            }
+
+            frogGuardTimer -= Time.deltaTime;
+            if (frogGuardTimer <= 0f)
+            {
+                frogGuardTimer = 0f;
+                frogGuardDamageReduction = 0d;
+            }
+        }
+
+        private double GetActiveDamageReduction(BattleActor defender)
+        {
+            double reduction = defender != null ? defender.DamageReduction : 0d;
+            if (defender == frogActor && frogGuardTimer > 0f)
+            {
+                reduction += frogGuardDamageReduction;
+            }
+
+            return Numeric.Clamp(reduction, 0d, 0.85d);
         }
 
         private void HandleDefeat(BattleActor defender)
@@ -335,6 +468,9 @@ namespace ProgMan.Battle
             frogActor.SkillDamageMultiplier = stats.SkillDamageMultiplier;
             frogActor.DamageReduction = stats.DamageReduction;
             frogActor.SkillIds = stats.SkillIds;
+            frogActor.SkillCooldownMs = SkillService.GetCooldownMs(
+                SkillService.SelectSkill(frogActor, GameCatalog.Skills),
+                frogActor.SkillCooldownMs);
         }
 
         private void SpawnDamageText(Transform anchor, int amount, bool isHeal)
@@ -381,7 +517,8 @@ namespace ProgMan.Battle
                 bool bonusActive = StageService.IsStageBonusActive(frog, currentStage);
                 stageLabel.text = currentStage.Name + " / recommended " +
                     currentStage.RecommendedEvolutionId +
-                    (bonusActive ? " / bonus active" : "");
+                    (bonusActive ? " / bonus active" : "") +
+                    (frogGuardTimer > 0f ? " / guard " + frogGuardTimer.ToString("0.0") + "s" : "");
             }
         }
 
@@ -401,6 +538,7 @@ namespace ProgMan.Battle
             battleGoldDelta = 0;
             battleExpDelta = 0;
             battleDamageEvents = 0;
+            battleHealEvents = 0;
             battleDeathEvents = 0;
             battleStageClearEvents = 0;
             battleLotusMemoryEvents = 0;
@@ -453,7 +591,7 @@ namespace ProgMan.Battle
                 EventCounts = new BattleEventCounts
                 {
                     Damage = battleDamageEvents,
-                    Heal = 0,
+                    Heal = battleHealEvents,
                     Death = battleDeathEvents,
                     StageClear = battleStageClearEvents,
                     LotusMemory = battleLotusMemoryEvents
