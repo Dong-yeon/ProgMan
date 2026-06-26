@@ -15,7 +15,7 @@ namespace ProgMan.Core
         {
             int safeWave = Math.Max(1, wave);
             double scale = 1d + Math.Max(0, safeWave - 1) * 0.14d;
-            MonsterDefinition baseMonster = GetBaseMonster(stage, monsters);
+            MonsterDefinition baseMonster = GetBaseMonster(stage, monsters, safeWave);
             double hpMultiplier = stage != null ? stage.MonsterHpMultiplier : 1d;
             double attackMultiplier = stage != null ? stage.MonsterAttackMultiplier : 1d;
             BossDefinition boss = null;
@@ -77,13 +77,25 @@ namespace ProgMan.Core
             };
         }
 
+        public static string GetMonsterIdForWave(StageDefinition stage, int wave)
+        {
+            if (stage == null || stage.MonsterIds == null || stage.MonsterIds.Count == 0)
+            {
+                return TrainingMonsterId;
+            }
+
+            // Cycle through the stage's monster roster across waves for variety.
+            int index = (Math.Max(1, wave) - 1) % stage.MonsterIds.Count;
+            string monsterId = stage.MonsterIds[index];
+            return string.IsNullOrEmpty(monsterId) ? TrainingMonsterId : monsterId;
+        }
+
         private static MonsterDefinition GetBaseMonster(
             StageDefinition stage,
-            IReadOnlyDictionary<string, MonsterDefinition> monsters)
+            IReadOnlyDictionary<string, MonsterDefinition> monsters,
+            int wave)
         {
-            string monsterId = stage != null && stage.MonsterIds != null && stage.MonsterIds.Count > 0
-                ? stage.MonsterIds[0]
-                : TrainingMonsterId;
+            string monsterId = GetMonsterIdForWave(stage, wave);
 
             MonsterDefinition monster;
             if (monsters != null && monsters.TryGetValue(monsterId, out monster))

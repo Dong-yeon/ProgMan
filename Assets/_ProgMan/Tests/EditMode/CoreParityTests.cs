@@ -98,19 +98,21 @@ namespace ProgMan.Tests
         }
 
         [Test]
-        public void MonsterFactory_MatchesWaveOneTrainingMonsterScaling()
+        public void MonsterFactory_UsesStageRosterAndScalesWaveOne()
         {
+            // stage_1 roster cycles [rain_sprite, vine_crawler]; wave 1 -> rain_sprite.
             MonsterDefinition monster = MonsterService.CreateMonsterForWave(
                 1,
                 GameCatalog.Stages[0],
                 GameCatalog.Monsters,
                 GameCatalog.Bosses);
 
-            Assert.AreEqual("leaf_dummy_1", monster.Id);
-            Assert.AreEqual(70, monster.Hp);
-            Assert.AreEqual(12, monster.Attack);
+            Assert.AreEqual("rain_sprite_1", monster.Id);
+            Assert.AreEqual(FrogElements.Rain, monster.Element);
+            Assert.AreEqual(64, monster.Hp);
+            Assert.AreEqual(13, monster.Attack);
             Assert.AreEqual(2, monster.Defense);
-            Assert.AreEqual(37, monster.ExpReward);
+            Assert.AreEqual(39, monster.ExpReward);
             Assert.IsFalse(monster.IsBoss);
         }
 

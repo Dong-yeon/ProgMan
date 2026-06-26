@@ -294,6 +294,7 @@ namespace ProgMan.Core
         public string Name { get; set; }
         public string Team { get; set; }
         public string Role { get; set; }
+        public string Element { get; set; }
         public double X { get; set; }
         public double Y { get; set; }
         public double BaseY { get; set; }
@@ -458,5 +459,15 @@ namespace ProgMan.Core
         public EquipmentDefinition Equipment { get; set; }
         public EquipmentSaveData State { get; set; }
         public bool Equipped { get; set; }
+    }
+
+    public sealed class EquipmentSellResult
+    {
+        public bool Ok { get; set; }
+        public string Reason { get; set; }
+        public EquipmentSaveData State { get; set; }
+        public int RemainingGold { get; set; }
+        public int RefundGold { get; set; }
+        public EquipmentDefinition Equipment { get; set; }
     }
 }

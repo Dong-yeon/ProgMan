@@ -74,6 +74,7 @@ namespace ProgMan.UI
         public Button buyButton;
         public Button swapButton;
         public Button enhanceButton;
+        public Button sellButton;
 
         [Header("Popups")]
         public MobilePopupView rewardPopup;
@@ -182,6 +183,36 @@ namespace ProgMan.UI
             save.Equipment = result.State;
             PersistRuntimeState();
             RefreshAll();
+            SyncCurrentSave("manual_save");
+        }
+
+        public void SellSelectedSlot()
+        {
+            string slot = selectedEquipmentSlot;
+            EquipmentSaveData equipment = save.Equipment ?? EquipmentService.CreateDefaultEquipmentSaveData();
+            string currentId = EquipmentService.GetEquippedId(equipment, slot, GameCatalog.Equipment);
+            if (currentId == null)
+            {
+                ShowRewardPopup("Sell", "Equip " + slot + " gear to sell it.", "OK", MobileRewardPopupAction.Close);
+                return;
+            }
+
+            EquipmentSellResult result = EquipmentService.Sell(equipment, gold, currentId, GameCatalog.Equipment);
+            if (!result.Ok)
+            {
+                ShowRewardPopup("Sell", "Sell failed.", "OK", MobileRewardPopupAction.Close);
+                return;
+            }
+
+            gold = result.RemainingGold;
+            save.Equipment = result.State;
+            PersistRuntimeState();
+            RefreshAll();
+            ShowRewardPopup(
+                "Sell",
+                "Sold " + result.Equipment.Name + ".\nGold +" + result.RefundGold + " (now " + gold + ")",
+                "OK",
+                MobileRewardPopupAction.Close);
             SyncCurrentSave("manual_save");
         }
 
@@ -450,6 +481,7 @@ namespace ProgMan.UI
             Bind(buyButton, BuySelectedSlot);
             Bind(swapButton, SwapSelectedSlot);
             Bind(enhanceButton, EnhanceSelectedSlot);
+            Bind(sellButton, SellSelectedSlot);
             Bind(trainButton, GainTrainingExp);
             Bind(rainEvolutionButton, TryEvolveRain);
             Bind(fireEvolutionButton, TryEvolveFire);
@@ -686,6 +718,7 @@ namespace ProgMan.UI
                     ? "+" + equippedLevel + " (max)"
                     : "+" + equippedLevel + " -> +" + (equippedLevel + 1) +
                       " (" + EquipmentService.GetEnhanceCost(equipped, equippedLevel) + "g)"));
+                builder.AppendLine("Sell: +" + EquipmentService.GetSellRefund(equipped, equippedLevel) + "g");
             }
 
             equipmentBodyLabel.text = builder.ToString();
@@ -693,6 +726,7 @@ namespace ProgMan.UI
             SetButtonInteractable(buyButton, next != null);
             SetButtonInteractable(swapButton, owned.Count > 0);
             SetButtonInteractable(enhanceButton, canEnhance);
+            SetButtonInteractable(sellButton, equipped != null);
         }
 
         private static string DescribeEnhanceFailure(string reason, string equipmentId)
