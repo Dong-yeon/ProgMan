@@ -3,3 +3,23 @@ dist/
 .pnpm-store/
 *.tsbuildinfo
 vite-dev*.log
+
+# Unity generated artifacts (project lives at repo root; Assets/_ProgMan)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Mm]emoryCaptures/
+/[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+*.unityproj
+*.booproj
+*.pidb
+*.suo
+*.user
+*.userprefs
+.vsconfig
+# ProjectSettings/, Packages/ and *.meta stay tracked (Unity project config)
