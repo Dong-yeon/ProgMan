@@ -294,6 +294,7 @@ namespace ProgMan.Api
     {
         public List<string> ownedEquipmentIds;
         public List<StringStringEntryDto> equippedBySlot;
+        public List<StringIntEntryDto> enhancementLevels;
     }
 
     [Serializable]
@@ -387,7 +388,8 @@ namespace ProgMan.Api
                     ownedEquipmentIds = save.Equipment == null
                         ? new List<string>()
                         : Copy(save.Equipment.OwnedEquipmentIds),
-                    equippedBySlot = ToStringEntries(save.Equipment == null ? null : save.Equipment.EquippedBySlot)
+                    equippedBySlot = ToStringEntries(save.Equipment == null ? null : save.Equipment.EquippedBySlot),
+                    enhancementLevels = ToEntries(save.Equipment == null ? null : save.Equipment.EnhancementLevels)
                 },
                 tutorial = new TutorialSaveDto
                 {
@@ -457,7 +459,8 @@ namespace ProgMan.Api
                     : new EquipmentSaveData
                     {
                         OwnedEquipmentIds = Copy(dto.equipment.ownedEquipmentIds),
-                        EquippedBySlot = ToStringDictionary(dto.equipment.equippedBySlot)
+                        EquippedBySlot = ToStringDictionary(dto.equipment.equippedBySlot),
+                        EnhancementLevels = ToDictionary(dto.equipment.enhancementLevels)
                     },
                 Tutorial = new TutorialSaveData
                 {

@@ -200,21 +200,25 @@ namespace ProgMan.Editor
 
         private static void BuildEquipmentPanel(RectTransform panel, MobileMainController controller)
         {
-            CreateSectionTitle(panel, "Gear Shop");
-            Text body = CreateText("Equipment Body", panel, "Equipment info", 24, TextAnchor.UpperLeft, Theme.TextPrimary);
+            CreateSectionTitle(panel, "Gear");
+            Text body = CreateText("Equipment Body", panel, "Equipment info", 23, TextAnchor.UpperLeft, Theme.TextPrimary);
             SetRect(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(0f, -90f), new Vector2(-40f, -430f));
 
-            Button weapon = CreateButton("Buy Weapon Button", panel, "Weapon", 24, Theme.Warning, out _);
-            Button armor = CreateButton("Buy Armor Button", panel, "Armor", 24, Theme.Wood, out _);
-            Button accessory = CreateButton("Buy Accessory Button", panel, "Trinket", 24, Theme.Accent, out _);
-            SetBottomButton(weapon.GetComponent<RectTransform>(), 0);
-            SetBottomButton(armor.GetComponent<RectTransform>(), 1);
-            SetBottomButton(accessory.GetComponent<RectTransform>(), 2);
+            Button slot = CreateButton("Slot Select Button", panel, "Slot: Weapon", 20, Theme.Accent, out Text slotLabel);
+            Button buy = CreateButton("Buy Button", panel, "Buy", 22, Theme.Warning, out _);
+            Button swap = CreateButton("Swap Button", panel, "Swap", 22, Theme.Wood, out _);
+            Button enhance = CreateButton("Enhance Button", panel, "Enhance", 22, Theme.Action, out _);
+            SetBottomButton(slot.GetComponent<RectTransform>(), 0, 4);
+            SetBottomButton(buy.GetComponent<RectTransform>(), 1, 4);
+            SetBottomButton(swap.GetComponent<RectTransform>(), 2, 4);
+            SetBottomButton(enhance.GetComponent<RectTransform>(), 3, 4);
 
             controller.equipmentBodyLabel = body;
-            controller.buyWeaponButton = weapon;
-            controller.buyArmorButton = armor;
-            controller.buyAccessoryButton = accessory;
+            controller.slotSelectButton = slot;
+            controller.slotSelectLabel = slotLabel;
+            controller.buyButton = buy;
+            controller.swapButton = swap;
+            controller.enhanceButton = enhance;
         }
 
         private static MobilePopupView CreatePopup(
@@ -441,9 +445,9 @@ namespace ProgMan.Editor
             rect.offsetMax = new Vector2(-10f, -18f);
         }
 
-        private static void SetBottomButton(RectTransform rect, int index)
+        private static void SetBottomButton(RectTransform rect, int index, int count = 3)
         {
-            float width = 1f / 3f;
+            float width = 1f / count;
             rect.anchorMin = new Vector2(index * width, 0f);
             rect.anchorMax = new Vector2((index + 1) * width, 0f);
             rect.pivot = new Vector2(0.5f, 0f);
